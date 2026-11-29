@@ -15,7 +15,8 @@ import {fileURLToPath} from 'node:url';
 
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(source, 'dist');
-const fallback='https://prometei-web-2.pages.dev/';
+const legacyOrigin='https://prometei-web-2.pages.dev';
+const fallback='https://prometei-web-2.onrender.com/';
 // CF_PAGES_URL points to an individual hashed deployment; do not use it for canonical URLs.
 const siteURL=process.env.SITE_URL || fallback;
 let site;
@@ -244,10 +245,10 @@ for(const lang of locales){
 // Keep the sponsor-page canonical URLs aligned if SITE_URL changes to a custom domain.
 const servicePath=path.join(output,'services','index.html');
 if(!fs.existsSync(servicePath))throw Error('Services landing page missing');
-fs.writeFileSync(servicePath,fs.readFileSync(servicePath,'utf8').replaceAll(fallback,base),'utf8');
+fs.writeFileSync(servicePath,fs.readFileSync(servicePath,'utf8').replaceAll(legacyOrigin,site.origin),'utf8');
 const sponsorPath=path.join(output,'advertise','index.html');
 if(!fs.existsSync(sponsorPath))throw Error('Sponsorship landing page missing');
-fs.writeFileSync(sponsorPath,fs.readFileSync(sponsorPath,'utf8').replaceAll(fallback,base),'utf8');
+fs.writeFileSync(sponsorPath,fs.readFileSync(sponsorPath,'utf8').replaceAll(legacyOrigin,site.origin),'utf8');
 const guideUrls=generateGuides(output,base);
 const cryptoUrls=generateCryptoAtlas(output,base);
 const lunarUrls=generateLunarProi(output,base);
@@ -471,5 +472,37 @@ fs.writeFileSync(path.join(output,'llms.txt'),agentLines.join('\n'));
 fs.writeFileSync(path.join(output,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n\n/assets/*\n  Cache-Control: public, max-age=3600\n\n/llms.txt\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: public, max-age=3600\n`);
 // Restrict Cloudflare Pages Functions invocation to the station API.
 fs.writeFileSync(path.join(output,'_routes.json'),JSON.stringify({version:1,include:['/api/fm/*',...locales.map(l=>urlFor(l,'fm-history'))],exclude:[]},null,2)+'\n');
+ 
+// Final migration guard: no generated public URL may point back to Cloudflare Pages.
+function enforceRenderOrigin(directory){
+  const textExtensions=new Set(['.html','.xml','.txt','.json','.js','.css','.webmanifest','.md']);
+  let rewritten=0,checked=0;
+  for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+    const pathname=path.join(directory,entry.name);
+    if(entry.isDirectory()){const result=enforceRenderOrigin(pathname);rewritten+=result.rewritten;checked+=result.checked;continue;}
+    if(!entry.isFile()||!textExtensions.has(path.extname(entry.name).toLowerCase()))continue;
+    checked++;
+    const before=fs.readFileSync(pathname,'utf8');
+    const after=before.replaceAll(legacyOrigin,site.origin);
+    if(after!==before){fs.writeFileSync(pathname,after,'utf8');rewritten++;}
+    if(after.includes(legacyOrigin))throw Error('Legacy Cloudflare URL remains in published file: '+path.relative(output,pathname));
+  }
+  return {rewritten,checked};
+}
+const originGuard=enforceRenderOrigin(output);
+const finalRobots=fs.readFileSync(path.join(output,'robots.txt'),'utf8');
+for(const file of ['sitemap.xml','sitemap-fm.xml','sitemap-featured.xml']){
+  const xmlText=fs.readFileSync(path.join(output,file),'utf8');
+  const locations=[...xmlText.matchAll(new RegExp('<loc>([^<]+)</loc>','g'))].map(match=>match[1]);
+  if(!locations.length||locations.some(url=>!url.startsWith(site.origin+'/'))||new Set(locations).size!==locations.length)
+    throw Error('Invalid or non-Render sitemap: '+file);
+  if(xmlText.includes(legacyOrigin))throw Error('Legacy host remains in '+file);
+}
+if(!finalRobots.includes(site.origin+'/sitemap.xml')||
+   !finalRobots.includes(site.origin+'/sitemap-fm.xml')||
+   !finalRobots.includes(site.origin+'/sitemap-featured.xml'))
+  throw Error('robots.txt is missing a Render sitemap reference');
+console.log('RENDER_DOMAIN_PASS',originGuard.checked,'text files checked,',originGuard.rewritten,'legacy URLs rewritten');
+
 // Google and other public site crawlers may index the pages. Do not add invented verification tokens.
 console.log('Built',urls.length,'crawlable URLs for',base,'in',output);
