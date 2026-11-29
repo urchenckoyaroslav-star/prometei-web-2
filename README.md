@@ -1,28 +1,28 @@
 # PROMETEI WEB 2.0
 
-**Live website:** [PROMETEI Messenger for Android](https://prometei-web-2.pages.dev/)
+**Live website:** [PROMETEI Messenger for Android](https://prometei-web-2.onrender.com/)
 
-- [Bluetooth messaging without internet](https://prometei-web-2.pages.dev/guides/bluetooth-messaging-without-internet/) explains how nearby Android devices communicate.
-- [PROMETEI News](https://prometei-web-2.pages.dev/news/) collects the latest articles.
-- [PROMETEI FM music chart](https://prometei-web-2.pages.dev/fm-charts) features tracks, artist profiles and music videos.
-- [Crypto Atlas](https://prometei-web-2.pages.dev/crypto-atlas/) is the site's cryptocurrency reference section.
+- [Bluetooth messaging without internet](https://prometei-web-2.onrender.com/guides/bluetooth-messaging-without-internet/) explains how nearby Android devices communicate.
+- [PROMETEI News](https://prometei-web-2.onrender.com/news/) collects the latest articles.
+- [PROMETEI FM music chart](https://prometei-web-2.onrender.com/fm-charts) features tracks, artist profiles and music videos.
+- [Crypto Atlas](https://prometei-web-2.onrender.com/crypto-atlas/) is the site's cryptocurrency reference section.
 
-A **real, responsive static website** for PROMETEI Messenger and related independent Android projects. Built from scratch with semantic HTML, custom CSS, accessible controls and vanilla JavaScript — no WordPress, account credentials or paid runtime required. A small build-time Node script prepares SEO metadata and localized static output for Cloudflare Pages.
+A **real, responsive static website** for PROMETEI Messenger and related independent Android projects. Built from scratch with semantic HTML, custom CSS, accessible controls and vanilla JavaScript — no WordPress, account credentials or paid runtime required. A small build-time Node script prepares SEO metadata and localized static output for Render static site.
 
 ## For international hiring teams
 
-**Developer portfolio:** [Case studies and contact](https://prometei-web-2.pages.dev/portfolio) · [Project screenshots](https://prometei-web-2.pages.dev/portfolio#project-gallery)
+**Developer portfolio:** [Case studies and contact](https://prometei-web-2.onrender.com/portfolio) · [Project screenshots](https://prometei-web-2.onrender.com/portfolio#project-gallery)
 
-[![PROMETEI WEB 2 homepage](assets/portfolio/web.webp)](https://prometei-web-2.pages.dev/portfolio#project-gallery)
+[![PROMETEI WEB 2 homepage](assets/portfolio/web.webp)](https://prometei-web-2.onrender.com/portfolio#project-gallery)
 
 Projects you can independently inspect:
 - **PROMETEI Messenger:** published Android app on Google Play; Bluetooth, local Wi-Fi/LAN and Internet workflows — [store listing](https://play.google.com/store/apps/details?id=com.meshnetwork.app).
 - **PHANTOM GPS:** Android test utility in Google Play **closed testing**, not public production — [tester opt-in](https://play.google.com/apps/testing/com.phantomgps.app).
 - **PokoNap:** development-stage Android educational game, not public production.
 - **PROMETEI WEB 2:** this seven-language responsive site, publicly deployed with source control and documented SEO/accessibility work.
-- **PROMETEI FM:** [live radio website](https://prometei-web-2.pages.dev/fm), [55-track music chart](https://prometei-web-2.pages.dev/fm-charts) and [play history](https://prometei-web-2.pages.dev/fm-history).
+- **PROMETEI FM:** [live radio website](https://prometei-web-2.onrender.com/fm), [55-track music chart](https://prometei-web-2.onrender.com/fm-charts) and [play history](https://prometei-web-2.onrender.com/fm-history).
 
-Experience areas evidenced here: Android / Kotlin-oriented release workflows and device testing, Bluetooth/BLE and local network scenarios, Google Play testing, vanilla HTML/CSS/JavaScript, Cloudflare Pages Functions/Workers KV, responsive and multilingual UI.
+Experience areas evidenced here: Android / Kotlin-oriented release workflows and device testing, Bluetooth/BLE and local network scenarios, Google Play testing, vanilla HTML/CSS/JavaScript, Render static site Functions/Workers KV, responsive and multilingual UI.
 
 No invented professional years, degrees, client metrics, security guarantees or claims that closed tests are production apps. The portfolio gallery includes device screenshots of PROMETEI Messenger, in-development captures of PHANTOM GPS and PokoNap, and screenshots of the live website and FM chart.
 
@@ -50,16 +50,16 @@ Visit `http://localhost:8080`. This also works by opening `index.html` directly 
 
 ## Hosting
 
-**GitHub repository is the source of truth.** Cloudflare Pages can deploy the same design for free from `main`. To preview production output:
+**GitHub repository is the source of truth.** Render static site can deploy the same design for free from `main`. To preview production output:
 
 ```sh
 npm run build
 python -m http.server 8080 --directory dist
 ```
 
-For Cloudflare Pages: **Framework = None, Build command = `npm run build`, Build output = `dist`**. Then set `SITE_URL` to the exact confirmed Pages production URL and redeploy. Full owner-authorization and verification steps are in [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md).
+For Render static site: **Framework = None, Build command = `npm run build`, Build output = `dist`**. Then set `SITE_URL` to the exact confirmed Pages production URL and redeploy. Full owner-authorization and verification steps are in [DEPLOY_CLOUDFLARE.md](DEPLOY_CLOUDFLARE.md).
 
-GitHub Pages also works for source-controlled project pages where permitted by the [GitHub Pages acceptable-use limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). GitHub Pages is **not** intended as a free host for commercial SaaS or an online business. For commercial product presentation, prefer Cloudflare Pages.
+GitHub Pages also works for source-controlled project pages where permitted by the [GitHub Pages acceptable-use limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). GitHub Pages is **not** intended as a free host for commercial SaaS or an online business. For commercial product presentation, prefer Render static site.
 
 ## Before launch
 
