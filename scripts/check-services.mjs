@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 const dist=path.resolve("dist");
-const base=(process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/");
+const base=(process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/");
 const read=f=>fs.readFileSync(f,"utf8");
 const file=path.join(dist,"services","index.html");
 assert.ok(fs.existsSync(file),"Services landing page must deploy");
