@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
-const base=(process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/");
+const base=(process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/");
 const root=path.resolve("dist");
 const manifest=JSON.parse(fs.readFileSync("crypto-atlas-index.json","utf8"));
 const stories=Array.from({length:10},(_,i)=>JSON.parse(fs.readFileSync("crypto-stories-"+String(i+1).padStart(2,"0")+".json","utf8"))).flat();
