@@ -34,7 +34,7 @@ await context.route("**/*",route=>{
  // Production pages use absolute canonical origins for CSS and JS. Serve our newly built
  // local assets so this QA tests REAL styles and working client interactions, not an
  // unstyled mock caused by blocking those first-party absolute URLs.
- if(url.hostname==="prometei-web-2.pages.dev"){
+ if(url.hostname==="prometei-web-2.onrender.com"){
   const slug=decodeURIComponent(url.pathname).replace(/^\/+/, "");
   const candidates=[path.join(dist,slug),path.join(dist,slug+".html"),path.join(dist,slug,"index.html")];
   const file=candidates.find(file=>file.startsWith(dist+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile());
@@ -112,7 +112,7 @@ try{
    const proiLink=page.locator("#mobile-menu .prometei-proi-nav");
    if(!(await proiLink.isVisible()))failures.push("Primary PROI link not visible when mobile menu opens: "+home);
    const href=await proiLink.getAttribute("href");
-   const expected="https://prometei-web-2.pages.dev/"+(lang==="en"?"":lang+"/")+"crypto-atlas/proi/";
+   const expected="https://prometei-web-2.onrender.com/"+(lang==="en"?"":lang+"/")+"crypto-atlas/proi/";
    if(href!==expected)failures.push("Mobile PROI destination incorrect "+home+": "+href);
   }
  }
