@@ -40,18 +40,18 @@ jobs:
         run: npm run build
       - name: Audit seven-language radio, responsive assets and public links
         run: node scripts/check-fm-ux.mjs
-      - name: Verify Cloudflare Pages output
+      - name: Verify Render output
         run: |
           test -f dist/fm.html
           test -f dist/fm-studio.html
           test -f dist/_routes.json
           test -f dist/sitemap.xml
           test ! -f dist/functions/api/fm/station.js
-          grep -q 'https://prometei-web-2.pages.dev/fm' dist/sitemap.xml
+          grep -q 'https://prometei-web-2.onrender.com/fm' dist/sitemap.xml
           grep -q 'PROMETEI FM — Online Radio' dist/fm.html
           for lang in uk ru de es zh ja; do
             test -f "dist/$lang/fm.html"
-            grep -q "https://prometei-web-2.pages.dev/$lang/fm" "dist/$lang/fm.html"
+            grep -q "https://prometei-web-2.onrender.com/$lang/fm" "dist/$lang/fm.html"
           done
           grep -q 'hreflang="ru"' dist/fm.html
           grep -q '/ja/fm' dist/sitemap.xml
