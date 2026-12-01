@@ -73,6 +73,15 @@ function page(base,lang,topic,title,description,body,schema){
 function write(output,route,html){const dir=path.join(output,route);fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'index.html'),html,'utf8');}
 export function generateOriginal(output,base){
  const routes=[];
+ const videoFile='assets/original/radar-demo.mp4', posterFile='assets/original/radar-demo.jpg';
+ const manifest=path.join(output,'assets/original/radar-demo.json');
+ let radarVideo=null;
+ if(fs.existsSync(manifest)){
+  const m=JSON.parse(fs.readFileSync(manifest,'utf8'));
+  if(!Number.isFinite(m.seconds)||m.seconds<=0||!fs.existsSync(path.join(output,videoFile))||!fs.existsSync(path.join(output,posterFile)))throw Error('Invalid radar video assets');
+  radarVideo={seconds:Math.ceil(m.seconds),uploadDate:m.uploadDate};
+ }
+
  for(const [lang,d] of Object.entries(data)){
   const hub=href(base,lang);
   const cards=topics.map((t,i)=>'<a href="'+href(base,lang,t)+'"><h2>'+esc(d.articles[i][0])+'</h2><p>'+esc(d.articles[i][1])+'</p></a>').join('');
@@ -80,8 +89,11 @@ export function generateOriginal(output,base){
   routes.push(slug(lang));
   for(let i=0;i<topics.length;i++){
    const t=topics[i],[title,description,sections]=d.articles[i],url=href(base,lang,t);
-   const body='<article><p class="meta">'+esc(d.by)+' · <time datetime="2026-12-01">'+esc(d.date)+'</time></p><h1>'+esc(title)+'</h1><p class="lead">'+esc(description)+'</p>'+sections.map(([h,p])=>'<section><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p></section>').join('')+(i===2?'<section><h2>Official documentation</h2><ul>'+sources.map(([n,u])=>'<li><a href="'+esc(u)+'">'+esc(n)+'</a></li>').join('')+'</ul></section>':'')+'</article><h2>'+esc(d.related)+'</h2><div class="cards">'+topics.filter(x=>x!==t).map(x=>'<a href="'+href(base,lang,x)+'">'+esc(d.articles[topics.indexOf(x)][0])+'</a>').join('')+'</div>';
-   const schema={'@context':'https://schema.org','@type':'TechArticle',headline:title,description,inLanguage:lang,url,mainEntityOfPage:url,datePublished:'2026-12-01',author:{'@type':'Organization',name:'PROMETEI',url:base},publisher:{'@type':'Organization',name:'PROMETEI',url:base},copyrightHolder:{'@type':'Organization',name:'PROMETEI'},image:base+'assets/og-cover.png'};
+   const videoTitle={en:'PROMETEI Radar demonstration',ru:'Демонстрация радара PROMETEI',uk:'Демонстрація радара PROMETEI'}[lang];
+   const video=t==='radar'&&radarVideo?{'@type':'VideoObject',name:videoTitle,description:description,thumbnailUrl:[base+posterFile],uploadDate:radarVideo.uploadDate,duration:'PT'+radarVideo.seconds+'S',contentUrl:base+videoFile,publisher:{'@type':'Organization',name:'PROMETEI',url:base}}:null;
+   const media=video?'<section><h2>'+esc(videoTitle)+'</h2><video controls playsinline preload="metadata" poster="'+esc(base+posterFile)+'" style="width:100%;max-height:75vh;background:#000" aria-label="'+esc(videoTitle)+'"><source src="'+esc(base+videoFile)+'" type="video/mp4"></video></section>':'';
+   const body='<article><p class="meta">'+esc(d.by)+' · <time datetime="2026-12-01">'+esc(d.date)+'</time></p><h1>'+esc(title)+'</h1><p class="lead">'+esc(description)+'</p>'+media+sections.map(([h,p])=>'<section><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p></section>').join('')+(i===2?'<section><h2>Official documentation</h2><ul>'+sources.map(([n,u])=>'<li><a href="'+esc(u)+'">'+esc(n)+'</a></li>').join('')+'</ul></section>':'')+'</article><h2>'+esc(d.related)+'</h2><div class="cards">'+topics.filter(x=>x!==t).map(x=>'<a href="'+href(base,lang,x)+'">'+esc(d.articles[topics.indexOf(x)][0])+'</a>').join('')+'</div>';
+   const schema={'@context':'https://schema.org','@type':'TechArticle',headline:title,description,inLanguage:lang,url,mainEntityOfPage:url,datePublished:'2026-12-01',author:{'@type':'Organization',name:'PROMETEI',url:base},publisher:{'@type':'Organization',name:'PROMETEI',url:base},copyrightHolder:{'@type':'Organization',name:'PROMETEI'},image:base+'assets/og-cover.png',...(video?{video}: {})};
    write(output,slug(lang,t),page(base,lang,t,title,description,body,schema));routes.push(slug(lang,t));
   }
   for(const file of [path.join(output,lang==='en'?'':lang,'index.html'),path.join(output,lang==='en'?'':lang,'guides','index.html')]){
