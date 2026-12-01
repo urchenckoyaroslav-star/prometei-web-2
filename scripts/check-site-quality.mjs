@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 
 const dist=path.resolve("dist");
 const read=file=>fs.readFileSync(file,"utf8");
-const base=(process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/");
+const base=(process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/");
 const site=new URL(base);
 const languages=["en","uk","ru","de","es","zh","ja"];
 const mappings={en:"en",uk:"uk",ru:"ru",de:"de",es:"es",zh:"zh-CN",ja:"ja"};
