@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 
 const root=path.resolve('dist');
+const base=(process.env.SITE_URL||'https://prometei-web-2.onrender.com/').replace(/\/?$/,'/');
 const locales=['en','uk','ru','de','es','zh','ja'];
 const codes={en:'en',uk:'uk',ru:'ru',de:'de',es:'es',zh:'zh-CN',ja:'ja'};
 const catalog=JSON.parse(fs.readFileSync('fm-translations.json','utf8'));
@@ -20,7 +21,7 @@ function assertLinks(doc,source){
   for(const [,href] of links){
     if(href.startsWith('#')) assert.ok(ids.has(href.slice(1)),source+' missing anchor '+href);
     else {
-      const url=new URL(href,'https://prometei-web-2.pages.dev/fm');
+      const url=new URL(href,base+'fm');
       assert.ok(['https:','mailto:'].includes(url.protocol),source+' unsafe link '+href);
       // A normal Play Store URI legitimately carries a ?id= query parameter.
       assert.ok(!href.startsWith('javascript:'),source+' invalid link '+href);
@@ -34,7 +35,7 @@ for(const lang of locales){
   assert.ok(exists(rel),'missing '+rel);
   const html=read(rel);
   assert.match(html,new RegExp('<html lang="'+codes[lang]+'"'),'incorrect lang for '+lang);
-  const url='https://prometei-web-2.pages.dev/'+(lang==='en'?'fm':lang+'/fm');
+  const url=base+(lang==='en'?'fm':lang+'/fm');
   assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),'bad canonical '+lang);
   assert.ok(html.includes('hreflang="x-default"'),'missing hreflang '+lang);
   assert.ok(html.includes('id="fm-lang"'),'missing language picker '+lang);
@@ -71,10 +72,10 @@ for(const breakpoint of ['max-width:340px','max-width:460px','max-width:760px','
 }
 const portfolio=read('portfolio.html');
 assert.match(portfolio,/PROMETEI FM/);
-assert.match(portfolio,/https:\/\/prometei-web-2\.pages\.dev\/fm/);
+assert.ok(portfolio.includes(base+'fm'),'missing portfolio FM URL');
 const sitemap=read('sitemap.xml');
 for(const lang of locales){
- const uri='https://prometei-web-2.pages.dev/'+(lang==='en'?'fm':lang+'/fm');
+ const uri=base+(lang==='en'?'fm':lang+'/fm');
  assert.ok(sitemap.includes(uri),'missing sitemap FM route '+lang);
 }
 console.log('FM UX/SEO/link smoke PASS: 7 locales, responsive controls, assets, anchors and portfolio.');

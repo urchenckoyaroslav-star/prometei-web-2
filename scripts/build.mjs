@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import {urlFor} from '../fm-locales.js';
 import {chartPage} from './build-charts.mjs';
 import {generateGuides} from './build-guides.mjs';
+import {generateOriginal,fixRenderHistory} from './build-original.mjs';
 import {generateCryptoAtlas} from './build-crypto-atlas.mjs';
 import {generateWeeklyNews} from './build-news.mjs';
 import {generateLunarProi} from './build-lunar-proi.mjs';
@@ -253,6 +254,9 @@ const guideUrls=generateGuides(output,base);
 const cryptoUrls=generateCryptoAtlas(output,base);
 const lunarUrls=generateLunarProi(output,base);
 const weeklyNewsUrls=generateWeeklyNews(output,base);
+const renderEditorial=site.origin==='https://prometei-web-2.onrender.com';
+const originalUrls=renderEditorial?generateOriginal(output,base):[];
+if(renderEditorial)fixRenderHistory(output,base);
 // One first-party Play Store route for every public static page. Inline HTML works without
 // JavaScript, pop-ups, sticky banners, third-party scripts, or misleading download buttons.
 const playStoreURL='https://play.google.com/store/apps/details?id=com.meshnetwork.app';
@@ -327,7 +331,7 @@ function applyGlobalQualityStyles(directory){
   }
 }
 applyGlobalQualityStyles(output);
-const urls=[...new Set([...locales.flatMap(l=>['fm-charts','fm-history'].map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,'advertise/','services/','site-map/'])];
+const urls=[...new Set([...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,'advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
@@ -382,7 +386,7 @@ function buildSiteDirectory(){
  for(const slug of urls){
   let category='core';
   if(/crypto-atlas\/proi\/$/.test(slug))category='proi';
-  else if(/guides\//.test(slug))category='guides';
+  else if(/(?:guides|original)\//.test(slug))category='guides';
   else if(/crypto-atlas\//.test(slug))category='crypto';
   else if(/news\//.test(slug))category='news';
   else if(/(?:^|\/)fm(?:-|\/|$)/.test(slug))category='fm';
@@ -437,7 +441,7 @@ const featuredPaths = [
   'ru/guides/wifi-router-without-uplink-test/',
   'uk/guides/bluetooth-messaging-without-internet/',
   'uk/guides/wifi-router-without-uplink-test/',
-  'fm-charts'
+  'fm-charts',...originalUrls
 ];
 if (featuredPaths.some(page => !urls.includes(page))) throw new Error('Missing featured sitemap route');
 const featuredSitemap = [
@@ -457,6 +461,7 @@ const agentSections=[
  ['PROMETEI Messenger','','Official Android app and supported communication modes.'],
  ['How communication works','how-it-works','Technical explanation and limitations.'],
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
+ ['Original editorial guides','original/','PROMETEI radar, connection modes and messenger comparison.'],
  ['Developer portfolio','portfolio','Projects and development case studies.'],
  ['Crypto Atlas','crypto-atlas/','Educational cryptocurrency histories.'],
  ['PROI Lunar Lab','crypto-atlas/proi/','Lunar and PROI reference.'],

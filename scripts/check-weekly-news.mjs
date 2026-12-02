@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
-const base=(process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/");
+const base=(process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/");
 const dist=path.resolve("dist"), newsroom=path.join(dist,"news");
 const issues=Array.from({length:5},(_,i)=>JSON.parse(fs.readFileSync("news-week-"+String(i+1).padStart(2,"0")+".json","utf8"))).flat();
 const depths=new Map(Array.from({length:4},(_,i)=>JSON.parse(fs.readFileSync("news-depth-"+String(i+1).padStart(2,"0")+".json","utf8"))).flat().map(x=>[x.slug,x]));
