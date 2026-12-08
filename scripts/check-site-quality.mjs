@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 
 const dist=path.resolve("dist");
 const read=file=>fs.readFileSync(file,"utf8");
-const base=(process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/");
+const base=(process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/");
 const site=new URL(base);
 const languages=["en","uk","ru","de","es","zh","ja"];
 const mappings={en:"en",uk:"uk",ru:"ru",de:"de",es:"es",zh:"zh-CN",ja:"ja"};
@@ -133,4 +133,4 @@ const fmScript=read("fm.html");
 assert.ok(!fmScript.includes('id="playlist-list"'),"FM actual UI changed; stale tests must not require a fake playlist control");
 assert.ok(fmScript.includes('id="history-list"')&&fmScript.includes('id="request-form"')&&fmScript.includes('id="sources"'),"Actual FM controls missing");
 if(warns.length)console.log("Non-blocking anchor and external-link observations ("+warns.length+"): "+warns.slice(0,12).join(" | "));
-console.log("SITE QUALITY PASS: "+pages+" static pages, "+sitemapURLs.length+" sitemap URLs (FM history endpoints included), 7 complete app/FM locales, accurate canonical/title/description/H1/alt, global responsive and motion preferences.");
+console.log("SITE QUALITY PASS: "+pages+" static pages, "+sitemapURLs.length+" sitemap URLs (indexable routes only), 7 complete app/FM locales, accurate canonical/title/description/H1/alt, global responsive and motion preferences.");
