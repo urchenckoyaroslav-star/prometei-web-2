@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 const root=path.resolve("dist");
-const base=(process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/");
+const base=(process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/");
 const text=path=>fs.readFileSync(path,"utf8");
 const cfg=JSON.parse(text("site-ad-config.json"));
 assert.equal(cfg.adsense.enabled,false,"Live advertising must remain disabled without verified publisher approval");
