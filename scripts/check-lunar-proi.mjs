@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
-const base=(process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/");
+const base=(process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/");
 const dist=path.resolve("dist");
 const langs={en:"en",uk:"uk",ru:"ru",de:"de",es:"es",zh:"zh-CN",ja:"ja"};
 const data=Object.fromEntries(Object.keys(langs).map(l=>[l,JSON.parse(fs.readFileSync("lunar-proi-i18n/"+l+".json","utf8"))]));
