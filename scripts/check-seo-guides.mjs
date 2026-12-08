@@ -6,7 +6,7 @@ const root=path.resolve("dist");
 const data=JSON.parse(fs.readFileSync("guides-data.json","utf8"));
 const languages=["en","uk","ru","de","es","zh","ja"];
 const langTags={en:"en",uk:"uk",ru:"ru",de:"de",es:"es",zh:"zh-CN",ja:"ja"};
-const site=(process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/");
+const site=(process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/");
 assert.equal(data.guides.length,9);
 assert.equal(new Set(data.guides.map(g=>g.slug)).size,9);
 for(const group of ["bluetooth","wifi","internet"]){
