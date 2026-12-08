@@ -20,7 +20,7 @@ function assertLinks(doc,source){
   for(const [,href] of links){
     if(href.startsWith('#')) assert.ok(ids.has(href.slice(1)),source+' missing anchor '+href);
     else {
-      const url=new URL(href,'https://prometei-web-2.pages.dev/fm');
+      const url=new URL(href,'https://prometei-web-2.onrender.com/fm');
       assert.ok(['https:','mailto:'].includes(url.protocol),source+' unsafe link '+href);
       // A normal Play Store URI legitimately carries a ?id= query parameter.
       assert.ok(!href.startsWith('javascript:'),source+' invalid link '+href);
@@ -34,7 +34,7 @@ for(const lang of locales){
   assert.ok(exists(rel),'missing '+rel);
   const html=read(rel);
   assert.match(html,new RegExp('<html lang="'+codes[lang]+'"'),'incorrect lang for '+lang);
-  const url='https://prometei-web-2.pages.dev/'+(lang==='en'?'fm':lang+'/fm');
+  const url='https://prometei-web-2.onrender.com/'+(lang==='en'?'fm':lang+'/fm');
   assert.ok(html.includes('<link rel="canonical" href="'+url+'">'),'bad canonical '+lang);
   assert.ok(html.includes('hreflang="x-default"'),'missing hreflang '+lang);
   assert.ok(html.includes('id="fm-lang"'),'missing language picker '+lang);
@@ -71,10 +71,19 @@ for(const breakpoint of ['max-width:340px','max-width:460px','max-width:760px','
 }
 const portfolio=read('portfolio.html');
 assert.match(portfolio,/PROMETEI FM/);
-assert.match(portfolio,/https:\/\/prometei-web-2\.pages\.dev\/fm/);
+assert.match(portfolio,/https:\/\/prometei-web-2\.onrender\.com\/fm/);
 const sitemap=read('sitemap.xml');
 for(const lang of locales){
- const uri='https://prometei-web-2.pages.dev/'+(lang==='en'?'fm':lang+'/fm');
+ const uri='https://prometei-web-2.onrender.com/'+(lang==='en'?'fm':lang+'/fm');
  assert.ok(sitemap.includes(uri),'missing sitemap FM route '+lang);
+}
+for(const lang of locales){
+ const route=(lang==='ru'?'':lang+'/')+'fm-history';
+ const page=read(route+'.html');
+ assert.ok(page.includes('noindex,follow'),'history fallback should not be indexed '+lang);
+ assert.ok(page.includes('https://prometei-web-2.onrender.com/'+route),'history canonical '+lang);
+ assert.ok(!sitemap.includes('<loc>https://prometei-web-2.onrender.com/'+route+'</loc>'),'empty history in sitemap '+lang);
+ const chart=read((lang==='ru'?'':lang+'/')+'fm-charts.html');
+ assert.doesNotMatch(chart,/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/,'unexpected ad script '+lang);
 }
 console.log('FM UX/SEO/link smoke PASS: 7 locales, responsive controls, assets, anchors and portfolio.');
