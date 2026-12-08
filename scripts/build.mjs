@@ -3,7 +3,7 @@
  * Set it to the verified Cloudflare Pages production URL after project creation.
  */
 import fs from 'node:fs';
-import {urlFor} from '../fm-locales.js';
+import {urlFor,labels,languages} from '../fm-locales.js';
 import {chartPage} from './build-charts.mjs';
 import {generateGuides} from './build-guides.mjs';
 import {generateCryptoAtlas} from './build-crypto-atlas.mjs';
@@ -236,12 +236,36 @@ for(const lang of localized){
 const catalog=JSON.parse(fs.readFileSync(path.join(source,'fm-ballot.json'),'utf8'));
 const chartEditorial=JSON.parse(fs.readFileSync(path.join(source,'fm-editorial.json'),'utf8'));
 // The domain's consent message is published. AdSense controls serving eligibility.
-const chartAdSlot=process.env.FM_CHART_ADSENSE_SLOT ?? '5686204734';
+// Explicit opt-in only after the publisher account is eligible and consent is verified.
+const chartAdSlot=process.env.FM_ADS_ENABLED==='true' ? (process.env.FM_CHART_ADSENSE_SLOT ?? '5686204734') : '';
 for(const lang of locales){
   const dest=path.join(output,urlFor(lang,'fm-charts')+'.html');
   fs.mkdirSync(path.dirname(dest),{recursive:true});
   fs.writeFileSync(dest,chartPage(catalog,lang,site.origin,chartEditorial,chartAdSlot));
 }
+
+// Render is a static host: the original dynamic Cloudflare history function is not executed.
+// Give every existing history link a truthful localized fallback, without publishing stale
+// tracks as live history, loading ads, or asking Google to index empty results.
+const historyFallback={
+ en:'Live play history is temporarily unavailable here. Listen to the station or browse the weekly chart.',
+ ru:'История эфира временно недоступна на этом сайте. Слушайте радио или откройте хит-парад недели.',
+ uk:'Історія ефіру тимчасово недоступна на цьому сайті. Слухайте радіо або перегляньте хіт-парад тижня.',
+ de:'Der Live-Musikverlauf ist hier vorübergehend nicht verfügbar. Hören Sie den Sender oder öffnen Sie die Wochencharts.',
+ es:'El historial de emisión en directo no está disponible temporalmente aquí. Escucha la radio o consulta la lista semanal.',
+ zh:'本站的实时播放记录暂时不可用。请收听电台或浏览每周音乐排行榜。',
+ ja:'このサイトでは再生履歴を一時的に利用できません。ラジオを聴くか、週間音楽チャートをご覧ください。'
+};
+for(const lang of locales){
+ const t=labels(lang), route=urlFor(lang,'fm-history');
+ const dest=path.join(output,route.slice(1)+'.html');
+ const body='<!doctype html><html lang="'+mappings[lang]+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>'+escapeAttr(t.history)+' | PROMETEI FM</title><link rel="canonical" href="'+escapeAttr(new URL(route.slice(1),base).href)+'"><link rel="stylesheet" href="/fm-ranking.css?v=editorial"></head><body><main>'+languages('fm-history',lang)+'<h1>'+escapeAttr(t.history)+'</h1><p>'+escapeAttr(historyFallback[lang])+'</p><nav><a href="'+urlFor(lang,'fm')+'">'+escapeAttr(t.radio)+'</a> · <a href="'+urlFor(lang,'fm-charts')+'">'+escapeAttr(t.chart)+'</a></nav></main></body></html>';
+ fs.mkdirSync(path.dirname(dest),{recursive:true});
+ fs.writeFileSync(dest,body,'utf8');
+ if(!fs.existsSync(dest)||!body.includes('noindex,follow'))throw Error('Missing FM history fallback: '+route);
+}
+console.log('FM_HISTORY_STATIC_FALLBACK_PASS',locales.length);
+
 // Keep the sponsor-page canonical URLs aligned if SITE_URL changes to a custom domain.
 const servicePath=path.join(output,'services','index.html');
 if(!fs.existsSync(servicePath))throw Error('Services landing page missing');
@@ -327,7 +351,7 @@ function applyGlobalQualityStyles(directory){
   }
 }
 applyGlobalQualityStyles(output);
-const urls=[...new Set([...locales.flatMap(l=>['fm-charts','fm-history'].map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,'advertise/','services/','site-map/'])];
+const urls=[...new Set([...locales.map(l=>urlFor(l,'fm-charts').slice(1)),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,'advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
