@@ -1,0 +1,110 @@
+import express from 'express';
+import pg from 'pg';
+import {OAuth2Client} from 'google-auth-library';
+import {randomBytes,randomUUID,createHash} from 'node:crypto';
+
+const required=['DATABASE_URL','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','PUBLIC_ORIGIN'];
+for(const key of required) if(!process.env[key]) throw new Error('Missing environment variable: '+key);
+const origin=new URL(process.env.PUBLIC_ORIGIN).origin;
+if(!origin.startsWith('https://'))throw new Error('PUBLIC_ORIGIN must use HTTPS');
+const callback=origin+'/auth/google/callback';
+const google=new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,callback);
+const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10});
+const app=express();app.disable('x-powered-by');app.set('trust proxy',1);
+app.use(express.json({limit:'16kb'}));
+app.use((req,res,next)=>{
+ res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});
+ if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.get('Origin')!==origin)return res.status(403).json({error:'origin_rejected'});
+ next();
+});
+const schema=[
+'CREATE TABLE IF NOT EXISTS ts_users(id uuid PRIMARY KEY, google_sub text UNIQUE NOT NULL, display_name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())',
+'CREATE TABLE IF NOT EXISTS ts_auth_sessions(hash text PRIMARY KEY, uid uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, expires_at timestamptz NOT NULL)',
+'CREATE TABLE IF NOT EXISTS ts_oauth_flows(hash text PRIMARY KEY, verifier text NOT NULL, nonce text NOT NULL, expires_at timestamptz NOT NULL)',
+"CREATE TABLE IF NOT EXISTS ts_apps(id uuid PRIMARY KEY, owner uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, name text NOT NULL, description text NOT NULL, kind text NOT NULL CHECK(kind IN ('closed','prod')), category text NOT NULL, lang text NOT NULL CHECK(lang IN ('en','ru','es')), group_url text, opt_url text, play_url text NOT NULL, target integer NOT NULL CHECK(target BETWEEN 1 AND 200), active boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now())",
+"CREATE TABLE IF NOT EXISTS ts_requests(id uuid PRIMARY KEY, sender uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, recipient uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, target_app uuid REFERENCES ts_apps(id) ON DELETE CASCADE NOT NULL, own_app uuid REFERENCES ts_apps(id) ON DELETE CASCADE, status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','withdrawn')), created_at timestamptz NOT NULL DEFAULT now(), accepted_at timestamptz, CHECK(sender<>recipient))",
+"CREATE UNIQUE INDEX IF NOT EXISTS ts_unique_request ON ts_requests(sender,target_app) WHERE status IN ('pending','accepted')",
+'CREATE TABLE IF NOT EXISTS ts_tests(id uuid PRIMARY KEY, request_id uuid REFERENCES ts_requests(id) ON DELETE CASCADE NOT NULL, tester uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, app_id uuid REFERENCES ts_apps(id) ON DELETE CASCADE NOT NULL, joined_at timestamptz, left_at timestamptz, UNIQUE(request_id,tester,app_id))',
+'CREATE TABLE IF NOT EXISTS ts_notes(test_id uuid REFERENCES ts_tests(id) ON DELETE CASCADE NOT NULL, day integer NOT NULL CHECK(day BETWEEN 1 AND 14), body text NOT NULL CHECK(length(body) BETWEEN 10 AND 1500), recorded_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(test_id,day))'
+];
+for(const statement of schema)await pool.query(statement);
+const token=()=>randomBytes(32).toString('base64url');
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const cookie=(req,key)=>String(req.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(key+'='))?.slice(key.length+1)||'';
+const cookieOpts={httpOnly:true,secure:true,sameSite:'lax',path:'/'};
+const query=(sql,args=[])=>pool.query(sql,args);
+const one=async(sql,args=[])=> (await query(sql,args)).rows[0];
+const error=(res,status,code)=>res.status(status).json({error:code});
+const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
+const idGuard=(req,res,next)=>uuid(req.params.id)?next():error(res,400,'invalid_id');
+const val=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.trim().length<=max;
+function https(s,host,pattern){if(typeof s!=='string'||s.length>1000)return false;try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.hostname===host&&(!pattern||pattern.test(u.pathname))}catch{return false}}
+function appInput(b){
+ if(!b||!val(b.name,2,70)||!val(b.description,10,700)||!['closed','prod'].includes(b.kind)||!['games','tools','communication','education','other'].includes(b.category)||!['en','ru','es'].includes(b.lang)||!https(b.play,'play.google.com',/^\/store\/apps\/details\/?$/))return null;
+ const n=Number(b.target??12);if(!Number.isInteger(n)||n<1||n>200)return null;
+ if(b.kind==='closed'&&(!https(b.opt,'play.google.com',/^\/apps\/testing\//)||b.group&&!https(b.group,'groups.google.com')))return null;
+ return [b.name.trim(),b.description.trim(),b.kind,b.category,b.lang,b.kind==='closed'&&b.group?b.group:null,b.kind==='closed'?b.opt:null,b.play,n];
+}
+async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
+app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
+app.get('/',(req,res)=>res.type('text/plain').send('TestSwap service API. Live frontend integration is not yet enabled.'));
+app.get('/auth/google',async(req,res)=>{
+ const state=token(),verifier=token(),nonce=token();
+ await query('DELETE FROM ts_oauth_flows WHERE expires_at<now()');
+ await query("INSERT INTO ts_oauth_flows VALUES($1,$2,$3,now()+interval '10 minutes')",[hash(state),verifier,nonce]);
+ res.cookie('__Host-ts-oauth',state,{...cookieOpts,maxAge:600000});
+ const url=new URL('https://accounts.google.com/o/oauth2/v2/auth');
+ for(const [k,v] of Object.entries({client_id:process.env.GOOGLE_CLIENT_ID,redirect_uri:callback,response_type:'code',scope:'openid profile',state,nonce,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256',prompt:'select_account'}))url.searchParams.set(k,v);
+ res.redirect(url.toString());
+});
+app.get('/auth/google/callback',async(req,res)=>{
+ const state=req.query.state,code=req.query.code;if(typeof state!=='string'||typeof code!=='string'||state!==cookie(req,'__Host-ts-oauth'))return error(res,400,'invalid_oauth_state');
+ const flow=await one('DELETE FROM ts_oauth_flows WHERE hash=$1 AND expires_at>now() RETURNING verifier,nonce',[hash(state)]);
+ res.clearCookie('__Host-ts-oauth',cookieOpts);if(!flow)return error(res,400,'expired_oauth_state');
+ const {tokens}=await google.getToken({code,codeVerifier:flow.verifier,redirect_uri:callback});
+ if(!tokens.id_token)return error(res,400,'invalid_google_identity');
+ const ticket=await google.verifyIdToken({idToken:tokens.id_token,audience:process.env.GOOGLE_CLIENT_ID});const identity=ticket.getPayload();
+ if(!identity?.sub||identity.nonce!==flow.nonce)return error(res,400,'invalid_google_identity');
+ const name=String(identity.name||'Tester').trim().slice(0,100)||'Tester';
+ const u=await one('INSERT INTO ts_users(id,google_sub,display_name) VALUES($1,$2,$3) ON CONFLICT(google_sub) DO UPDATE SET display_name=excluded.display_name RETURNING id',[randomUUID(),identity.sub,name]);
+ const old=cookie(req,'__Host-ts-session');if(old)await query('DELETE FROM ts_auth_sessions WHERE hash=$1',[hash(old)]);
+ const raw=token();await query("INSERT INTO ts_auth_sessions VALUES($1,$2,now()+interval '30 days')",[hash(raw),u.id]);res.cookie('__Host-ts-session',raw,{...cookieOpts,maxAge:30*86400000});res.redirect('/');
+});
+app.get('/api/me',auth,(req,res)=>res.json(req.user));
+app.post('/api/logout',auth,async(req,res)=>{await query('DELETE FROM ts_auth_sessions WHERE hash=$1',[hash(cookie(req,'__Host-ts-session'))]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
+app.delete('/api/me',auth,async(req,res)=>{await query('DELETE FROM ts_users WHERE id=$1',[req.uid]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
+app.get('/api/apps',auth,async(req,res)=>res.json((await query('SELECT a.id,a.owner,a.name,a.description,a.kind,a.category,a.lang,a.target,u.display_name FROM ts_apps a JOIN ts_users u ON u.id=a.owner WHERE a.active AND a.owner<>$1 ORDER BY a.created_at DESC LIMIT 100',[req.uid])).rows));
+app.get('/api/my-apps',auth,async(req,res)=>res.json((await query('SELECT * FROM ts_apps WHERE owner=$1 ORDER BY created_at DESC LIMIT 100',[req.uid])).rows));
+app.post('/api/apps',auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('INSERT INTO ts_apps(id,owner,name,description,kind,category,lang,group_url,opt_url,play_url,target) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11 WHERE (SELECT count(*) FROM ts_apps WHERE owner=$2 AND active)<50 RETURNING *',[randomUUID(),req.uid,...v]);if(!r)return error(res,409,'app_limit');res.status(201).json(r)});
+app.patch('/api/apps/:id',idGuard,auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('UPDATE ts_apps SET name=$3,description=$4,kind=$5,category=$6,lang=$7,group_url=$8,opt_url=$9,play_url=$10,target=$11 WHERE id=$1 AND owner=$2 RETURNING *',[req.params.id,req.uid,...v]);if(!r)return error(res,404,'not_found');res.json(r)});
+app.delete('/api/apps/:id',idGuard,auth,async(req,res)=>{const r=await one('UPDATE ts_apps SET active=false WHERE id=$1 AND owner=$2 RETURNING id',[req.params.id,req.uid]);if(!r)return error(res,404,'not_found');res.json({ok:true})});
+app.get('/api/requests',auth,async(req,res)=>res.json((await query('SELECT r.*,a.name AS target_name,o.name AS own_name,s.display_name AS sender_name,t.display_name AS recipient_name FROM ts_requests r JOIN ts_apps a ON a.id=r.target_app LEFT JOIN ts_apps o ON o.id=r.own_app JOIN ts_users s ON s.id=r.sender JOIN ts_users t ON t.id=r.recipient WHERE sender=$1 OR recipient=$1 ORDER BY r.created_at DESC LIMIT 200',[req.uid])).rows));
+app.post('/api/requests',auth,async(req,res)=>{
+ const {target_app,own_app}=req.body??{};if(!uuid(target_app)||own_app!=null&&!uuid(own_app))return error(res,400,'invalid_id');
+ const target=await one('SELECT id,owner FROM ts_apps WHERE id=$1 AND active',[target_app]);if(!target||target.owner===req.uid)return error(res,404,'not_found');
+ if(own_app&&!await one('SELECT id FROM ts_apps WHERE id=$1 AND owner=$2 AND active',[own_app,req.uid]))return error(res,400,'invalid_own_app');
+ const count=await one("SELECT count(*)::int AS n FROM ts_requests WHERE sender=$1 AND created_at>now()-interval '24 hours'",[req.uid]);if(count.n>=20)return error(res,429,'request_limit');
+ const r=await one('INSERT INTO ts_requests(id,sender,recipient,target_app,own_app) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING *',[randomUUID(),req.uid,target.owner,target_app,own_app??null]);if(!r)return error(res,409,'duplicate_request');res.status(201).json(r);
+});
+app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
+ const status=req.body?.status;if(!['accepted','declined','withdrawn'].includes(status))return error(res,400,'invalid_status');
+ const c=await pool.connect();try{await c.query('BEGIN');const r=(await c.query("SELECT * FROM ts_requests WHERE id=$1 AND status='pending' FOR UPDATE",[req.params.id])).rows[0];if(!r||(status==='withdrawn'?r.sender!==req.uid:r.recipient!==req.uid)){await c.query('ROLLBACK');return error(res,404,'not_found')}
+ if(status==='accepted'){
+ const active=(await c.query('SELECT count(*)::int AS n FROM ts_apps WHERE active AND (id=$1 OR id=$2)',[r.target_app,r.own_app])).rows[0].n;if(active!==(r.own_app?2:1)){await c.query('ROLLBACK');return error(res,409,'app_inactive')}
+ await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id) VALUES($1,$2,$3,$4)',[randomUUID(),r.id,r.sender,r.target_app]);if(r.own_app)await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id) VALUES($1,$2,$3,$4)',[randomUUID(),r.id,r.recipient,r.own_app]);}
+ await c.query("UPDATE ts_requests SET status=$2,accepted_at=CASE WHEN $2='accepted' THEN now() ELSE NULL END WHERE id=$1",[r.id,status]);await c.query('COMMIT');res.json({ok:true});
+ }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+});
+app.get('/api/tests',auth,async(req,res)=>res.json((await query("SELECT t.*,a.name,a.kind,a.owner,a.group_url,a.opt_url,a.play_url,u.display_name AS tester_name, COALESCE((SELECT json_agg(json_build_object('day',n.day,'body',n.body,'recorded_at',n.recorded_at) ORDER BY n.day) FROM ts_notes n WHERE n.test_id=t.id),'[]'::json) AS notes FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id JOIN ts_users u ON u.id=t.tester WHERE t.tester=$1 OR a.owner=$1 ORDER BY t.id LIMIT 200",[req.uid])).rows));
+app.post('/api/tests/:id/join',idGuard,auth,async(req,res)=>{if(req.body?.confirmed!==true)return error(res,400,'confirmation_required');const r=await one('UPDATE ts_tests SET joined_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NULL AND left_at IS NULL RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_join');res.json(r)});
+app.post('/api/tests/:id/leave',idGuard,auth,async(req,res)=>{const r=await one('UPDATE ts_tests SET left_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NOT NULL AND left_at IS NULL RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_leave');res.json(r)});
+app.put('/api/tests/:id/notes',idGuard,auth,async(req,res)=>{
+ const n=Number(req.body?.day),body=req.body?.body;if(!Number.isInteger(n)||n<1||n>14||!val(body,10,1500))return error(res,400,'invalid_note');
+ const t=await one('SELECT joined_at,left_at FROM ts_tests WHERE id=$1 AND tester=$2',[req.params.id,req.uid]);if(!t?.joined_at)return error(res,409,'not_joined');
+ const elapsed=Math.max(0,Math.min(Date.now(),t.left_at?.getTime()??Date.now())-t.joined_at.getTime());
+ if(n>Math.min(14,Math.floor(elapsed/86400000)+1))return error(res,400,'future_day');
+ const row=await one('INSERT INTO ts_notes(test_id,day,body) VALUES($1,$2,$3) ON CONFLICT(test_id,day) DO UPDATE SET body=excluded.body,recorded_at=now() RETURNING *',[req.params.id,n,body.trim()]);res.json(row);
+});
+app.use((req,res)=>error(res,404,'not_found'));
+app.use((err,req,res,next)=>{console.error('Request failed:',err.code||err.name);if(!res.headersSent)error(res,500,'server_error');else next(err)});
+const port=Number(process.env.PORT||10000);app.listen(port,'0.0.0.0',()=>console.log('TestSwap API listening',port));
