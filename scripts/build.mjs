@@ -53,6 +53,8 @@ const extraDescriptions={
  'privacy.html':'PROMETEI Messenger privacy information and data handling disclosure. Review notice: policy details are being verified against the Android release.',
  'privacy-phantom.html':'PHANTOM GPS privacy information for the Android mock-location utility in closed testing.',
  'privacy-pokonap.html':'PokoNap Android educational game privacy information and development status.',
+ 'neon-rift.html':'NEON RIFT Android space shooter: gameplay screenshots, campaign worlds, PvP arena and development case study.',
+ 'privacy-neon-rift.html':'NEON RIFT privacy policy: local game data, multiplayer networking, third-party services, retention and deletion.',
  'account-deletion.html':'Read about PROMETEI account deletion, local data removal and available support channels.',
  'child-safety.html':'PROMETEI safety standards, reporting information and protections for child safety.',
  'terms.html':'PROMETEI Android Messenger terms of use, responsibilities and service limitations.',
@@ -143,7 +145,7 @@ for(const locale of localized){
   page=metadata(page,{url:base+locale+'/',title:titles[locale],description:descriptions[locale],lang:locale,app:true,alternate:true});
   const folder=path.join(output,locale);fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,'index.html'),page,'utf8');
 }
-const docs=['portfolio.html','fm-privacy.html','privacy.html','privacy-phantom.html','privacy-pokonap.html','account-deletion.html','child-safety.html','terms.html','support.html','how-it-works.html'];
+const docs=['neon-rift.html','privacy-neon-rift.html','portfolio.html','fm-privacy.html','privacy.html','privacy-phantom.html','privacy-pokonap.html','account-deletion.html','child-safety.html','terms.html','support.html','how-it-works.html'];
 for(const filename of docs){
  if(!fs.existsSync(path.join(source,filename)))continue;
  const old=fs.readFileSync(path.join(source,filename),'utf8');
@@ -319,6 +321,7 @@ function applyGlobalQualityStyles(directory){
     const pathname=path.join(directory,entry.name);
     if(entry.isDirectory()){applyGlobalQualityStyles(pathname);continue;}
     if(!entry.isFile()||!entry.name.endsWith('.html'))continue;
+    if(entry.name==='privacy-neon-rift.html')continue; // Keep game privacy documentation free of promotional banners.
     let html=fs.readFileSync(pathname,'utf8');
     if(!/<\/head>/i.test(html))continue; // Google ownership-verification and HTML fragments are not site pages.
     if(!/<\/main>/i.test(html))continue; // Ignore technical verification files and fragments.
@@ -463,6 +466,8 @@ const agentSections=[
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
  ['Original editorial guides','original/','PROMETEI radar, connection modes and messenger comparison.'],
  ['Developer portfolio','portfolio','Projects and development case studies.'],
+ ['NEON RIFT','neon-rift','Android arcade space shooter and game development case study.'],
+ ['NEON RIFT privacy','privacy-neon-rift','Data practices of the Android game.'],
  ['Crypto Atlas','crypto-atlas/','Educational cryptocurrency histories.'],
  ['PROI Lunar Lab','crypto-atlas/proi/','Lunar and PROI reference.'],
  ['World News','news/','Editorial news articles.'],
