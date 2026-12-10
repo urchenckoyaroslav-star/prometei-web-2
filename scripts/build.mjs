@@ -10,6 +10,7 @@ import {generateOriginal,fixRenderHistory} from './build-original.mjs';
 import {generateCryptoAtlas} from './build-crypto-atlas.mjs';
 import {generateWeeklyNews} from './build-news.mjs';
 import {generateLunarProi} from './build-lunar-proi.mjs';
+import {generateTestSwap} from './build-testswap.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
@@ -333,8 +334,9 @@ function applyGlobalQualityStyles(directory){
     fs.writeFileSync(pathname,html,'utf8');
   }
 }
+const testswapUrls=generateTestSwap(output,base);
 applyGlobalQualityStyles(output);
-const urls=[...new Set([...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,'advertise/','services/','site-map/'])];
+const urls=[...new Set([...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...testswapUrls,'advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
@@ -350,6 +352,10 @@ for(const item of urls){
  if(/^(?:(?:uk|ru|de|es|zh|ja)\/)?crypto-atlas\/proi\/$/.test(item)){
   for(const l of locales)xml.push('    <xhtml:link rel="alternate" hreflang="'+mappings[l]+'" href="'+base+(l==='en'?'':l+'/')+'crypto-atlas/proi/"/>');
   xml.push('    <xhtml:link rel="alternate" hreflang="x-default" href="'+base+'crypto-atlas/proi/"/>');
+ }
+ if(testswapUrls.includes(item)){
+   for(const l of locales)xml.push(`    <xhtml:link rel="alternate" hreflang="${mappings[l]}" href="${base+(l==='en'?'':l+'/')}testswap/"/>`);
+   xml.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${base}testswap/"/>`);
  }
  if(item==='fm'||localized.some(l=>item===l+'/fm')){
   for(const l of locales)xml.push(`    <xhtml:link rel="alternate" hreflang="${mappings[l]}" href="${base+(l==='en'?'fm':l+'/fm')}"/>`);
@@ -444,7 +450,7 @@ const featuredPaths = [
   'ru/guides/wifi-router-without-uplink-test/',
   'uk/guides/bluetooth-messaging-without-internet/',
   'uk/guides/wifi-router-without-uplink-test/',
-  'fm-charts',...originalUrls
+  'fm-charts',...originalUrls,...testswapUrls
 ];
 if (featuredPaths.some(page => !urls.includes(page))) throw new Error('Missing featured sitemap route');
 const featuredSitemap = [
@@ -466,6 +472,7 @@ const agentSections=[
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
  ['Original editorial guides','original/','PROMETEI radar, connection modes and messenger comparison.'],
  ['Developer portfolio','portfolio','Projects and development case studies.'],
+ ['TestSwap','testswap/','Telegram bot for Android closed testing and voluntary private app feedback.'],
  ['NEON RIFT','neon-rift','Android arcade space shooter and game development case study.'],
  ['NEON RIFT privacy','privacy-neon-rift','Data practices of the Android game.'],
  ['Crypto Atlas','crypto-atlas/','Educational cryptocurrency histories.'],
