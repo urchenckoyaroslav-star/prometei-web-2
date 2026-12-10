@@ -18,3 +18,12 @@ This separate Render Web Service is intended to power the interactive frontend i
 - GET /health
 
 Mutating requests use same-origin JSON and session cookies. Test participation is self-reported, not a verified Google Play event. Time elapsed is distinct from actual daily reports; no automatic check-ins, paid ratings or public review obligations. App testing links are visible only to testing participants or app owners in the test record. The service is a development foundation and not a security-audited production release. Remaining work includes frontend integration, server-side and browser tests, abuse controls, user reporting/moderation, durable operational monitoring and exact production privacy/terms.
+
+## PROMETEI contact
+- Official Android download: https://play.google.com/store/apps/details?id=com.meshnetwork.app
+- GET /api/me returns the signed-in user's own `prometei_contact`.
+- PUT /api/me/prometei-contact with JSON `{"code":"0x<64 hexadecimal characters>"}` saves only a 66-character public contact address; DELETE removes it.
+- GET /api/requests/:id/contact returns only the other participant's contact and only for an accepted request.
+- Creating or accepting a testing invitation requires a valid contact code. Browse access does not.
+- The format is checked by frontend, API and database constraint. It is not an ownership or existence check; never request a private key.
+- No contact is included in the public catalog or pending request responses. Contacts are not embedded in exported local notes. The preview keeps contacts local; live frontend connection and access-control integration tests remain outstanding.
