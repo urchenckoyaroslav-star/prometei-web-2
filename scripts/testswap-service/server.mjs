@@ -27,6 +27,8 @@ const schema=[
 'CREATE TABLE IF NOT EXISTS ts_tests(id uuid PRIMARY KEY, request_id uuid REFERENCES ts_requests(id) ON DELETE CASCADE NOT NULL, tester uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, app_id uuid REFERENCES ts_apps(id) ON DELETE CASCADE NOT NULL, joined_at timestamptz, left_at timestamptz, UNIQUE(request_id,tester,app_id))',
 'CREATE TABLE IF NOT EXISTS ts_notes(test_id uuid REFERENCES ts_tests(id) ON DELETE CASCADE NOT NULL, day integer NOT NULL CHECK(day BETWEEN 1 AND 14), body text NOT NULL CHECK(length(body) BETWEEN 10 AND 1500), recorded_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(test_id,day))'
 ];
+schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_contact text');
+schema.push("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_prometei_contact_format' AND conrelid='ts_users'::regclass) THEN ALTER TABLE ts_users ADD CONSTRAINT ts_prometei_contact_format CHECK (prometei_contact IS NULL OR (length(prometei_contact)=66 AND prometei_contact ~ '^0x[0-9A-Fa-f]{64}$')); END IF; END $$");
 for(const statement of schema)await pool.query(statement);
 const token=()=>randomBytes(32).toString('base64url');
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -36,6 +38,7 @@ const query=(sql,args=[])=>pool.query(sql,args);
 const one=async(sql,args=[])=> (await query(sql,args)).rows[0];
 const error=(res,status,code)=>res.status(status).json({error:code});
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v);
+const contactValid=v=>typeof v==='string'&&v.length===66&&/^0x[0-9A-Fa-f]{64}$/.test(v);
 const idGuard=(req,res,next)=>uuid(req.params.id)?next():error(res,400,'invalid_id');
 const val=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.trim().length<=max;
 function https(s,host,pattern){if(typeof s!=='string'||s.length>1000)return false;try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&u.hostname===host&&(!pattern||pattern.test(u.pathname))}catch{return false}}
@@ -45,7 +48,7 @@ function appInput(b){
  if(b.kind==='closed'&&(!https(b.opt,'play.google.com',/^\/apps\/testing\//)||b.group&&!https(b.group,'groups.google.com')))return null;
  return [b.name.trim(),b.description.trim(),b.kind,b.category,b.lang,b.kind==='closed'&&b.group?b.group:null,b.kind==='closed'?b.opt:null,b.play,n];
 }
-async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
+async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
 app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
 app.get('/',(req,res)=>res.type('text/plain').send('TestSwap service API. Live frontend integration is not yet enabled.'));
 app.get('/auth/google',async(req,res)=>{
@@ -71,6 +74,21 @@ app.get('/auth/google/callback',async(req,res)=>{
  const raw=token();await query("INSERT INTO ts_auth_sessions VALUES($1,$2,now()+interval '30 days')",[hash(raw),u.id]);res.cookie('__Host-ts-session',raw,{...cookieOpts,maxAge:30*86400000});res.redirect('/');
 });
 app.get('/api/me',auth,(req,res)=>res.json(req.user));
+app.put('/api/me/prometei-contact',auth,async(req,res)=>{
+ const code=req.body?.code;
+ if(!contactValid(code))return error(res,400,'invalid_prometei_contact');
+ const u=await one('UPDATE ts_users SET prometei_contact=$2 WHERE id=$1 RETURNING prometei_contact',[req.uid,code]);
+ res.json(u);
+});
+app.delete('/api/me/prometei-contact',auth,async(req,res)=>{
+ await query('UPDATE ts_users SET prometei_contact=NULL WHERE id=$1',[req.uid]);res.json({ok:true});
+});
+// Only the two participants in an accepted request can retrieve each other's public contact code.
+app.get('/api/requests/:id/contact',idGuard,auth,async(req,res)=>{
+ const partner=await one("SELECT u.display_name,u.prometei_contact FROM ts_requests r JOIN ts_users u ON u.id=CASE WHEN r.sender=$2 THEN r.recipient ELSE r.sender END WHERE r.id=$1 AND r.status='accepted' AND (r.sender=$2 OR r.recipient=$2)",[req.params.id,req.uid]);
+ if(!partner)return error(res,404,'not_found');
+ res.json({display_name:partner.display_name,prometei_contact:partner.prometei_contact});
+});
 app.post('/api/logout',auth,async(req,res)=>{await query('DELETE FROM ts_auth_sessions WHERE hash=$1',[hash(cookie(req,'__Host-ts-session'))]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
 app.delete('/api/me',auth,async(req,res)=>{await query('DELETE FROM ts_users WHERE id=$1',[req.uid]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
 app.get('/api/apps',auth,async(req,res)=>res.json((await query('SELECT a.id,a.owner,a.name,a.description,a.kind,a.category,a.lang,a.target,u.display_name FROM ts_apps a JOIN ts_users u ON u.id=a.owner WHERE a.active AND a.owner<>$1 ORDER BY a.created_at DESC LIMIT 100',[req.uid])).rows));
@@ -80,6 +98,7 @@ app.patch('/api/apps/:id',idGuard,auth,async(req,res)=>{const v=appInput(req.bod
 app.delete('/api/apps/:id',idGuard,auth,async(req,res)=>{const r=await one('UPDATE ts_apps SET active=false WHERE id=$1 AND owner=$2 RETURNING id',[req.params.id,req.uid]);if(!r)return error(res,404,'not_found');res.json({ok:true})});
 app.get('/api/requests',auth,async(req,res)=>res.json((await query('SELECT r.*,a.name AS target_name,o.name AS own_name,s.display_name AS sender_name,t.display_name AS recipient_name FROM ts_requests r JOIN ts_apps a ON a.id=r.target_app LEFT JOIN ts_apps o ON o.id=r.own_app JOIN ts_users s ON s.id=r.sender JOIN ts_users t ON t.id=r.recipient WHERE sender=$1 OR recipient=$1 ORDER BY r.created_at DESC LIMIT 200',[req.uid])).rows));
 app.post('/api/requests',auth,async(req,res)=>{
+ if(!contactValid(req.user.prometei_contact))return error(res,409,'prometei_contact_required');
  const {target_app,own_app}=req.body??{};if(!uuid(target_app)||own_app!=null&&!uuid(own_app))return error(res,400,'invalid_id');
  const target=await one('SELECT id,owner FROM ts_apps WHERE id=$1 AND active',[target_app]);if(!target||target.owner===req.uid)return error(res,404,'not_found');
  if(own_app&&!await one('SELECT id FROM ts_apps WHERE id=$1 AND owner=$2 AND active',[own_app,req.uid]))return error(res,400,'invalid_own_app');
@@ -90,6 +109,8 @@ app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
  const status=req.body?.status;if(!['accepted','declined','withdrawn'].includes(status))return error(res,400,'invalid_status');
  const c=await pool.connect();try{await c.query('BEGIN');const r=(await c.query("SELECT * FROM ts_requests WHERE id=$1 AND status='pending' FOR UPDATE",[req.params.id])).rows[0];if(!r||(status==='withdrawn'?r.sender!==req.uid:r.recipient!==req.uid)){await c.query('ROLLBACK');return error(res,404,'not_found')}
  if(status==='accepted'){
+ if(!contactValid(req.user.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'prometei_contact_required')}
+ const sender=(await c.query('SELECT prometei_contact FROM ts_users WHERE id=$1',[r.sender])).rows[0];if(!contactValid(sender?.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'partner_contact_required')}
  const active=(await c.query('SELECT count(*)::int AS n FROM ts_apps WHERE active AND (id=$1 OR id=$2)',[r.target_app,r.own_app])).rows[0].n;if(active!==(r.own_app?2:1)){await c.query('ROLLBACK');return error(res,409,'app_inactive')}
  await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id) VALUES($1,$2,$3,$4)',[randomUUID(),r.id,r.sender,r.target_app]);if(r.own_app)await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id) VALUES($1,$2,$3,$4)',[randomUUID(),r.id,r.recipient,r.own_app]);}
  await c.query("UPDATE ts_requests SET status=$2,accepted_at=CASE WHEN $2='accepted' THEN now() ELSE NULL END WHERE id=$1",[r.id,status]);await c.query('COMMIT');res.json({ok:true});
