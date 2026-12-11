@@ -34,6 +34,7 @@ const schema=[
 'CREATE TABLE IF NOT EXISTS ts_notes(test_id uuid REFERENCES ts_tests(id) ON DELETE CASCADE NOT NULL, day integer NOT NULL CHECK(day BETWEEN 1 AND 14), body text NOT NULL CHECK(length(body) BETWEEN 10 AND 1500), recorded_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(test_id,day))'
 ];
 schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_contact text');
+schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS contact_catalog_visible boolean NOT NULL DEFAULT false');
 schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_id text UNIQUE');
 schema.push("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_prometei_contact_format' AND conrelid='ts_users'::regclass) THEN ALTER TABLE ts_users ADD CONSTRAINT ts_prometei_contact_format CHECK (prometei_contact IS NULL OR (length(prometei_contact)=66 AND prometei_contact ~ '^0x[0-9A-Fa-f]{64}$')); END IF; END $$");
 for(const statement of schema)await pool.query(statement);
@@ -55,7 +56,7 @@ function appInput(b){
  if(b.kind==='closed'&&(!https(b.opt,'play.google.com',/^\/apps\/testing\//)||b.group&&!https(b.group,'groups.google.com')))return null;
  return [b.name.trim(),b.description.trim(),b.kind,b.category,b.lang,b.kind==='closed'&&b.group?b.group:null,b.kind==='closed'?b.opt:null,b.play,n];
 }
-async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact,u.prometei_id FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
+async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact,u.prometei_id,u.contact_catalog_visible FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
 app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
 app.get('/',(req,res)=>res.type('text/plain').send('TestSwap service API. Live frontend integration is not yet enabled.'));
 if(pidEnabled)await mountPrometeiId(app,pool,origin);
@@ -87,11 +88,12 @@ app.get('/api/me',auth,(req,res)=>res.json(req.user));
 app.put('/api/me/prometei-contact',auth,async(req,res)=>{
  const code=req.body?.code;
  if(!contactValid(code))return error(res,400,'invalid_prometei_contact');
- const u=await one('UPDATE ts_users SET prometei_contact=$2 WHERE id=$1 RETURNING prometei_contact',[req.uid,code]);
+ const visible=req.body?.catalog_visible===true;
+ const u=await one('UPDATE ts_users SET prometei_contact=$2,contact_catalog_visible=$3 WHERE id=$1 RETURNING prometei_contact,contact_catalog_visible',[req.uid,code,visible]);
  res.json(u);
 });
 app.delete('/api/me/prometei-contact',auth,async(req,res)=>{
- await query('UPDATE ts_users SET prometei_contact=NULL WHERE id=$1',[req.uid]);res.json({ok:true});
+ await query('UPDATE ts_users SET prometei_contact=NULL,contact_catalog_visible=false WHERE id=$1',[req.uid]);res.json({ok:true});
 });
 // Only the two participants in an accepted request can retrieve each other's public contact code.
 app.get('/api/requests/:id/contact',idGuard,auth,async(req,res)=>{
@@ -112,7 +114,7 @@ app.post('/api/logout',auth,async(req,res)=>{
  res.json({ok:true});
 });
 app.delete('/api/me',auth,async(req,res)=>{await query('DELETE FROM ts_users WHERE id=$1',[req.uid]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
-app.get('/api/apps',auth,async(req,res)=>res.json((await query('SELECT a.id,a.owner,a.name,a.description,a.kind,a.category,a.lang,a.target,u.display_name FROM ts_apps a JOIN ts_users u ON u.id=a.owner WHERE a.active AND a.owner<>$1 ORDER BY a.created_at DESC LIMIT 100',[req.uid])).rows));
+app.get('/api/apps',auth,async(req,res)=>res.json((await query('SELECT a.id,a.owner,a.name,a.description,a.kind,a.category,a.lang,a.target,u.display_name,CASE WHEN u.contact_catalog_visible THEN u.prometei_contact ELSE NULL END AS owner_contact FROM ts_apps a JOIN ts_users u ON u.id=a.owner WHERE a.active AND a.owner<>$1 ORDER BY a.created_at DESC LIMIT 100',[req.uid])).rows));
 app.get('/api/my-apps',auth,async(req,res)=>res.json((await query('SELECT * FROM ts_apps WHERE owner=$1 ORDER BY created_at DESC LIMIT 100',[req.uid])).rows));
 app.post('/api/apps',auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('INSERT INTO ts_apps(id,owner,name,description,kind,category,lang,group_url,opt_url,play_url,target) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11 WHERE (SELECT count(*) FROM ts_apps WHERE owner=$2 AND active)<50 RETURNING *',[randomUUID(),req.uid,...v]);if(!r)return error(res,409,'app_limit');res.status(201).json(r)});
 app.patch('/api/apps/:id',idGuard,auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('UPDATE ts_apps SET name=$3,description=$4,kind=$5,category=$6,lang=$7,group_url=$8,opt_url=$9,play_url=$10,target=$11 WHERE id=$1 AND owner=$2 RETURNING *',[req.params.id,req.uid,...v]);if(!r)return error(res,404,'not_found');res.json(r)});
