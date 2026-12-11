@@ -517,7 +517,7 @@ const agentSections=[
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
  ['Original editorial guides','original/','PROMETEI radar, connection modes and messenger comparison.'],
  ['Developer portfolio','portfolio','Projects and development case studies.'],
- ['TestSwap','testswap/','Telegram bot for Android closed testing and voluntary private app feedback.'],
+ ['TestSwap','testswap/','Official original guide to free Android app testing, Google Play closed testing, verified PROMETEI sign-in and genuine private feedback.'],
  ['NEON RIFT','neon-rift','Android arcade space shooter and game development case study.'],
  ['NEON RIFT privacy','privacy-neon-rift','Data practices of the Android game.'],
  ['Crypto Atlas','crypto-atlas/','Educational cryptocurrency histories.'],
