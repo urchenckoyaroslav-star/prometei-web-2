@@ -1,29 +1,62 @@
-# TestSwap Web service foundation — not production deployed
+# TestSwap live service
 
-This separate Render Web Service is intended to power the interactive frontend in `testswap-web/index.html`. Existing PROMETEI static site remains unchanged. The current public frontend is a clearly marked local demo, NOT connected to these endpoints yet.
+This service hosts both the TestSwap web client and its API on one origin. The existing PROMETEI static website continues to run independently; the TestSwap page redirects to the dedicated service after it is deployed.
 
-## Configure (owner approval required)
-1. Create a Render Web Service from the repository branch `render-original-content-20261201`, root directory `scripts/testswap-service`, build command `npm install`, start command `npm start`, health path `/health`. Create a persistent Render PostgreSQL database. Do not use ephemeral storage.
-2. In Google Cloud Console create a Web application OAuth client and configure its consent screen. Set the authorized redirect URI to the exact live service origin + `/auth/google/callback`. No Google Play or Gmail scopes are requested.
-3. Set environment variables in the Render dashboard: `DATABASE_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PUBLIC_ORIGIN` (HTTPS origin with no path). Do not commit these credentials.
-4. Install dependencies, run `npm run check`, run integration tests against a test database, and review authentication, rate limits, moderation, privacy notice, deletion policy, and database backups before launch.
-5. Connect the frontend to same-origin API; do not enable live mode or send invitations until end-to-end Google login, multi-account tests and authorization checks pass.
+## Render Web Service
 
-## API
-- GET /auth/google, /auth/google/callback (state + PKCE + nonce, Google identity token verification)
-- GET /api/me; POST /api/logout; DELETE /api/me
-- GET /api/apps; GET /api/my-apps; POST /api/apps; PATCH or DELETE /api/apps/:id
-- GET or POST /api/requests; POST /api/requests/:id/respond
-- GET /api/tests; POST /api/tests/:id/join or /leave; PUT /api/tests/:id/notes
-- GET /health
+Create a Web Service from this repository and branch `render-original-content-20261201`.
 
-Mutating requests use same-origin JSON and session cookies. Test participation is self-reported, not a verified Google Play event. Time elapsed is distinct from actual daily reports; no automatic check-ins, paid ratings or public review obligations. App testing links are visible only to testing participants or app owners in the test record. The service is a development foundation and not a security-audited production release. Remaining work includes frontend integration, server-side and browser tests, abuse controls, user reporting/moderation, durable operational monitoring and exact production privacy/terms.
+- Name: `testswap-api`
+- Region: Frankfurt
+- Root directory: leave blank so changes to both the client and API trigger deploys
+- Build command: `npm --prefix scripts/testswap-service install`
+- Start command: `npm --prefix scripts/testswap-service start`
+- Health check path: `/health`
+- Runtime: Node 22 or later
+- Add a persistent PostgreSQL database in Frankfurt; use its internal connection URL
 
-## PROMETEI contact
-- Official Android download: https://play.google.com/store/apps/details?id=com.meshnetwork.app
-- GET /api/me returns the signed-in user's own `prometei_contact`.
-- PUT /api/me/prometei-contact with JSON `{"code":"0x<64 hexadecimal characters>"}` saves only a 66-character public contact address; DELETE removes it.
-- GET /api/requests/:id/contact returns only the other participant's contact and only for an accepted request.
-- Creating or accepting a testing invitation requires a valid contact code. Browse access does not.
-- The format is checked by frontend, API and database constraint. It is not an ownership or existence check; never request a private key.
-- No contact is included in the public catalog or pending request responses. Contacts are not embedded in exported local notes. The preview keeps contacts local; live frontend connection and access-control integration tests remain outstanding.
+The service serves the TestSwap page at `/` and `/testswap-web/`. The existing static page on `prometei-web-2.onrender.com/testswap-web/` redirects visitors to `https://testswap-api.onrender.com/`. If Render assigns a different service URL, update the redirect host in `testswap-web/live.js` before deployment.
+
+Run the source syntax check from the repository root:
+
+```sh
+npm --prefix scripts/testswap-service run check
+```
+
+## Google OAuth
+
+Create a Google OAuth client with application type **Web application**.
+
+- Authorized JavaScript origin: `https://testswap-api.onrender.com`
+- Authorized redirect URI: `https://testswap-api.onrender.com/auth/google/callback`
+- Requested scopes: `openid profile` only
+- Do not add Google Play, Gmail, or other scopes
+
+The service uses OAuth state, PKCE and nonce validation. Session cookies are HttpOnly, Secure and SameSite=Lax. Keep OAuth credentials out of Git and set them only as Render environment variables.
+
+## Render environment variables
+
+- `DATABASE_URL`: internal PostgreSQL connection URL
+- `GOOGLE_CLIENT_ID`: OAuth client ID
+- `GOOGLE_CLIENT_SECRET`: OAuth client secret
+- `PUBLIC_ORIGIN`: exact HTTPS origin of this Web Service, with no path
+
+The database schema is initialized by the service at startup. The `/health` endpoint checks database connectivity.
+
+## Live features
+
+- Google sign-in and persistent 30-day sessions
+- Shared app catalog, private app management and deletion
+- Incoming and outgoing testing requests, including optional reciprocal app offers
+- Accepting or declining invitations
+- Participation records, actual join/leave timestamps and daily testing notes
+- PROMETEI contact code storage; another participant can retrieve it only after an invitation is accepted
+- User data deletion
+
+The PROMETEI app link is https://play.google.com/store/apps/details?id=com.meshnetwork.app. The contact code format is checked as `0x` plus 64 hexadecimal characters. This checks format only, not ownership or whether the contact exists. Never request a private key.
+
+Test participation and reports are self-reported; they are not verified Google Play events. The service does not automate check-ins, require positive ratings or submit public reviews.
+
+## Before opening registration to everyone
+
+Configure the OAuth consent screen and its publishing state; verify which accounts can sign in. Review the published privacy notice, terms, deletion process, retention policy, backups, monitoring and moderation before inviting public users. Keep the service in a controlled test group until two-account sign-in, app creation, requests, accepted-contact visibility, test notes, logout and account deletion have been checked end to end.
