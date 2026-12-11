@@ -315,6 +315,26 @@ function putProiInMainMenu(html){
     })
   );
 }
+// TestSwap is a first-class destination; use a localized landing page in all seven locales.
+function putTestSwapInMainMenu(html){
+  const lang=(html.match(/<html\b[^>]*\blang=["']([^"']+)["']/i)?.[1]||'en').slice(0,2).toLowerCase();
+  const labels={en:'For testers',ru:'Тестировщикам',uk:'Тестувальникам',de:'Für Tester',es:'Para testers',zh:'测试人员',ja:'テスター向け'};
+  const locale=locales.includes(lang)?lang:'en';
+  const target='/'+(locale==='en'?'':locale+'/')+'testswap/';
+  const link='<a class="prometei-testswap-nav" href="'+target+'" aria-label="TestSwap — '+escapeAttr(labels[locale])+'"><span aria-hidden="true">↔</span> TestSwap <small>NEW</small></a>';
+  let count=0;
+  html=html.replace(/<header\b[^>]*>[\s\S]*?<\/header>/i,header=>header.replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi,nav=>{
+    if(nav.includes('prometei-testswap-nav'))return nav;
+    count++;
+    return nav.replace(/(<nav\b[^>]*>)/i,'$1'+link);
+  }));
+  if(count&&!html.includes('id="testswap-navigation-style"')){
+    const css='header nav a.prometei-testswap-nav{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;white-space:nowrap;min-height:40px;padding:8px 10px;border:1px solid #51d9df;border-radius:10px;color:#b8fffc;background:linear-gradient(125deg,#103c48,#17283f);font-weight:800;text-decoration:none;line-height:1.2}header nav a.prometei-testswap-nav small{font-size:8px;letter-spacing:.04em;color:#fff;background:#245864;border-radius:4px;padding:3px 4px}header nav a.prometei-testswap-nav:hover{color:#fff;border-color:#a5fff5}header nav a.prometei-testswap-nav:focus-visible{outline:3px solid #83fff3;outline-offset:2px}.site-header .mobile-menu a.prometei-testswap-nav{display:flex;justify-content:flex-start;min-height:48px;width:100%;padding:12px 14px}@media(min-width:1381px){.site-header .desktop-nav{min-width:0;overflow-x:auto;scrollbar-width:thin}.site-header .nav-actions,.site-header .brand{flex-shrink:0}}';
+    html=html.replace(/<\/head>/i,'<style id="testswap-navigation-style">'+css+'</style></head>');
+  }
+  return html;
+}
+
 // Apply consistent responsive and accessible controls to every generated static page,
  // including translated home pages, FM charts, scientific articles and sponsor pages.
 function applyGlobalQualityStyles(directory){
@@ -327,6 +347,7 @@ function applyGlobalQualityStyles(directory){
     if(!/<\/head>/i.test(html))continue; // Google ownership-verification and HTML fragments are not site pages.
     if(!/<\/main>/i.test(html))continue; // Ignore technical verification files and fragments.
     html=putProiInMainMenu(html);
+    html=putTestSwapInMainMenu(html);
     if(!html.includes('href="/site-quality.css"'))
       html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/site-quality.css">\n</head>');
     if(!html.includes('class="prometei-install-band"'))
