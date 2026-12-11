@@ -50,7 +50,7 @@ const descriptions={
 const extraDescriptions={
  'how-it-works.html':'Learn how to test offline messaging on two Android phones with Bluetooth or local Wi-Fi, and troubleshoot why messages may not arrive.',
  'fm-privacy.html':'How PROMETEI FM handles chart votes, embedded videos, advertising and cookie choices.',
- 'portfolio.html':'Android and web developer portfolio: PROMETEI Messenger on Google Play, PHANTOM GPS testing, multilingual website and PROMETEI FM radio. Remote development services and verifiable case studies.',
+ 'portfolio.html':'PROMETEI Android and web developer portfolio: Messenger, PHANTOM GPS, TestSwap free Android beta testing website and Telegram bot, and original software projects.',
  'privacy.html':'PROMETEI Messenger privacy information and data handling disclosure. Review notice: policy details are being verified against the Android release.',
  'privacy-phantom.html':'PHANTOM GPS privacy information for the Android mock-location utility in closed testing.',
  'privacy-pokonap.html':'PokoNap Android educational game privacy information and development status.',
@@ -516,7 +516,7 @@ const agentSections=[
  ['How communication works','how-it-works','Technical explanation and limitations.'],
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
  ['Original editorial guides','original/','PROMETEI radar, connection modes and messenger comparison.'],
- ['Developer portfolio','portfolio','Projects and development case studies.'],
+ ['Developer portfolio','portfolio','Original development case studies, including the free TestSwap Android testing website and Telegram bot.'],
  ['TestSwap','testswap/','Official original guide to free Android app testing, Google Play closed testing, verified PROMETEI sign-in and genuine private feedback.'],
  ['NEON RIFT','neon-rift','Android arcade space shooter and game development case study.'],
  ['NEON RIFT privacy','privacy-neon-rift','Data practices of the Android game.'],
