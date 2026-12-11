@@ -63,6 +63,9 @@ function appInput(b){
 async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact,u.prometei_id,u.contact_catalog_visible,u.contact_verified FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
 app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
 app.get('/',(req,res)=>pidEnabled?res.redirect(302,'/pilot'):res.status(503).type('text/plain').send('TestSwap is temporarily unavailable.'));
+app.get('/googlef8c9197781000b60.html', (req, res) => {
+ res.type('text/plain').send('google-site-verification: googlef8c9197781000b60.html');
+});
 app.get('/robots.txt',(req,res)=>res.type('text/plain').send('User-agent: *\nAllow: /pilot\nDisallow: /auth/\nDisallow: /api/\nDisallow: /open-prometei\nSitemap: https://prometei-id-pilot.onrender.com/sitemap.xml\n'));
 app.get('/sitemap.xml',(req,res)=>res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://prometei-id-pilot.onrender.com/pilot</loc><lastmod>2026-12-11</lastmod></url></urlset>'));
 app.get('/llms.txt',(req,res)=>res.type('text/plain').send('# TestSwap by PROMETEI\n\nOriginal free Android app testing community. Registration and test organization are free; donations are optional. No paid installs, required ratings or guarantee of Google Play approval.\n\n- [TestSwap](https://prometei-id-pilot.onrender.com/pilot)\n- [Official guide](https://prometei-web-2.onrender.com/testswap/)\n- [Original launch article](https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/)\n'));
