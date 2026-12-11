@@ -335,6 +335,29 @@ function putTestSwapInMainMenu(html){
   return html;
 }
 
+// A shared, localized ecosystem navigator. All links work without JavaScript.
+const ecosystemNavLabels={
+ en:['Explore PROMETEI','Messenger','TestSwap','PROI','Connection guides','Crypto Atlas','World News','Radio','Our apps'],
+ ru:['Экосистема PROMETEI','Мессенджер','Тестировщикам','PROI','Руководства','Криптоатлас','Новости мира','Радио','Наши приложения'],
+ uk:['Екосистема PROMETEI','Месенджер','Тестувальникам','PROI','Посібники','Криптоатлас','Новини світу','Радіо','Наші застосунки'],
+ de:['PROMETEI-Ökosystem','Messenger','TestSwap','PROI','Anleitungen','Krypto-Atlas','Weltnachrichten','Radio','Unsere Apps'],
+ es:['Ecosistema PROMETEI','Mensajero','TestSwap','PROI','Guías','Atlas cripto','Noticias del mundo','Radio','Nuestras apps'],
+ zh:['PROMETEI 生态系统','即时通讯','TestSwap','PROI','连接指南','加密图鉴','世界新闻','电台','我们的应用'],
+ ja:['PROMETEI エコシステム','メッセンジャー','TestSwap','PROI','接続ガイド','暗号資産アトラス','世界ニュース','ラジオ','アプリ一覧']
+};
+function putEcosystemNavigation(html){
+ if(html.includes('id="prometei-ecosystem-nav"'))return html;
+ const lang=(html.match(/<html\b[^>]*\blang=["']([^"']+)["']/i)?.[1]||'en').slice(0,2).toLowerCase();
+ const locale=locales.includes(lang)?lang:'en', prefix=locale==='en'?'/':'/'+locale+'/', labels=ecosystemNavLabels[locale];
+ const links=[
+  [prefix,'#f7bc76','✦'],[prefix+'testswap/','#56dfdc','↔'],[prefix+'crypto-atlas/proi/','#79e6a5','◇'],[prefix+'guides/','#82b7ff','▤'],['/crypto-atlas/','#f1d384','◈'],['/news/','#ff91a8','◎'],[prefix+'fm','#d2a6ff','♫'],['/portfolio','#b6d4e8','▦']
+ ];
+ const current=new URL(html.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i)?.[1]||base).pathname.replace(/\/?$/,'/');
+ const nav='<section class="pe-network" id="prometei-ecosystem-nav" aria-label="'+escapeAttr(labels[0])+'"><h2>'+escapeAttr(labels[0])+'</h2><nav>'+links.map(([url,color,glyph],i)=>'<a style="--pe-accent:'+color+'" href="'+escapeAttr(url)+'"'+(current===url.replace(/\/?$/,'/')?' aria-current="page"':'')+'><span aria-hidden="true">'+glyph+'</span>'+escapeAttr(labels[i+1])+'<span class="pe-arrow" aria-hidden="true">↗</span></a>').join('')+'</nav></section>';
+ const css='.pe-network{width:min(1200px,calc(100% - 40px));margin:36px auto;padding:24px;border:1px solid #344457;border-radius:20px;background:linear-gradient(135deg,#111c2b,#0a101c);color:#f1f6ff;box-sizing:border-box;font-family:system-ui,sans-serif}.pe-network h2{color:#edf4ff;font-size:clamp(18px,2vw,25px);letter-spacing:normal;line-height:1.3;margin:0 0 20px}.pe-network nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.pe-network nav a{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px;color:var(--pe-accent);background:#121f31;border:1px solid var(--pe-accent);border-radius:12px;text-decoration:none;font-size:14px;font-weight:700;line-height:1.4;box-sizing:border-box;transition:transform .2s,box-shadow .2s,background .2s}.pe-network nav a span:first-child{font-size:21px;line-height:1}.pe-network .pe-arrow{margin-left:auto;font-size:15px}.pe-network nav a:hover,.pe-network nav a[aria-current="page"]{background:#1c2e43;box-shadow:0 0 15px color-mix(in srgb,var(--pe-accent) 27%,transparent)}.pe-network nav a:hover{transform:translateY(-2px)}.pe-network nav a:focus-visible{outline:3px solid var(--pe-accent);outline-offset:3px}header nav a[data-i18n="navNetwork"]{color:#82b7ff}header nav a[data-i18n="navFeatures"]{color:#b6d4e8}header nav a[data-i18n="navApps"]{color:#79e6a5}header nav a[data-i18n="navStory"]{color:#f7bc76}header nav a.guide-nav-link{color:#82b7ff}header nav a.crypto-nav-link{color:#f1d384}header nav a.weekly-news-nav{color:#ff91a8}header nav a.fm-nav-link{color:#d2a6ff}@media(max-width:480px){.pe-network{padding:16px;width:calc(100% - 28px)}.pe-network nav{gap:9px}}@media(prefers-reduced-motion:reduce){.pe-network nav a{transition:none}.pe-network nav a:hover{transform:none}}';
+ return html.replace(/<\/head>/i,'<style id="prometei-ecosystem-style">'+css+'</style></head>').replace(/<\/main>/i,'</main>'+nav);
+}
+
 // Apply consistent responsive and accessible controls to every generated static page,
  // including translated home pages, FM charts, scientific articles and sponsor pages.
 function applyGlobalQualityStyles(directory){
@@ -348,6 +371,7 @@ function applyGlobalQualityStyles(directory){
     if(!/<\/main>/i.test(html))continue; // Ignore technical verification files and fragments.
     html=putProiInMainMenu(html);
     html=putTestSwapInMainMenu(html);
+    if(!/^(?:privacy|account-deletion|terms)/i.test(entry.name)) html=putEcosystemNavigation(html);
     if(!html.includes('href="/site-quality.css"'))
       html=html.replace(/<\/head>/i,'<link rel="stylesheet" href="/site-quality.css">\n</head>');
     if(!html.includes('class="prometei-install-band"'))
