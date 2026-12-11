@@ -9,6 +9,16 @@
 
 A **real, responsive static website** for PROMETEI Messenger and related independent Android projects. Built from scratch with semantic HTML, custom CSS, accessible controls and vanilla JavaScript — no WordPress, account credentials or paid runtime required. A small build-time Node script prepares SEO metadata and localized static output for Render static site.
 
+## TestSwap by PROMETEI: Android testers wanted
+
+Looking for people to test your Android app or game? We built TestSwap so indie developers and testers can find each other, try apps on real devices, and exchange useful feedback.
+
+- Add an app that needs Google Play closed testers, or invite people to try your public release.
+- Pick an app to test and share what worked, what was confusing, and how to reproduce any bugs.
+- Use TestSwap in English or Russian. Testing is free, donations are optional, and no public rating or review is required.
+
+[Open TestSwap](https://prometei-id-pilot.onrender.com/pilot?lang=en) · [Try the Telegram bot](https://t.me/Test_android_test_bot)
+
 ## For international hiring teams
 
 **Developer portfolio:** [Case studies and contact](https://prometei-web-2.onrender.com/portfolio) · [Project screenshots](https://prometei-web-2.onrender.com/portfolio#project-gallery)
