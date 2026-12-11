@@ -8,11 +8,12 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs"
+    "check": "node --check server.mjs && node --check ../../testswap-web/live.js"
   },
   "dependencies": {
     "express": "^5.1.0",
     "pg": "^8.16.0",
-    "google-auth-library": "^10.0.0"
+    "google-auth-library": "^10.0.0",
+    "express-rate-limit": "^7.5.0"
   }
 }
