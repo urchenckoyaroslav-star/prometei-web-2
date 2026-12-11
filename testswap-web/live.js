@@ -181,18 +181,23 @@
       '</div></div><div class="chips"><span class="pill">' + e(t(a.kind)) + '</span><span class="pill">' +
       e(owned ? t('draft') : say('accepted')) + '</span></div><p>' + e(a.description) + '</p><div class="actions">' + play + actions + '</div></article>';
   }
+  const oldExamples = examples;
+  const oldCard = card;
+  const oldCatalogResults = catalogResults;
+  const oldInbox = inbox;
+  const oldTests = tests;
   examples = function () {
-    return live ? remoteCatalog.map(x => Object.assign({}, x, { example: true })) : examples();
+    return live ? remoteCatalog.map(x => Object.assign({}, x, { example: true })) : oldExamples();
   };
-  card = function (a) { return live ? appCard(a) : card(a); };
+  card = function (a) { return live ? appCard(a) : oldCard(a); };
   catalogResults = function () {
-    if (!live) return catalogResults();
+    if (!live) return oldCatalogResults();
     const items = remoteCatalog.filter(x => (filter === 'all' || x.kind === filter) &&
       [x.name, x.description, t(x.category), x.displayName].join(' ').toLowerCase().includes(query.toLowerCase()));
     return items.length ? items.map(appCard).join('') : '<div class="empty">' + e(t('empty')) + '</div>';
   };
   inbox = function () {
-    if (!live) return inbox();
+    if (!live) return oldInbox();
     const incoming = remoteRequests.filter(r => r.recipient === me.id);
     const outgoing = remoteRequests.filter(r => r.sender === me.id);
     const row = (r, isIncoming) => {
@@ -212,7 +217,7 @@
       (outgoing.length ? outgoing.map(r => row(r, false)).join('') : '<p>' + e(t('empty')) + '</p>') + '</section>';
   };
   tests = function () {
-    if (!live) return tests();
+    if (!live) return oldTests();
     const ownTests = remoteTests.filter(x => x.tester === me.id);
     const current = testForCalendar();
     const cards = remoteTests.map(x => {
