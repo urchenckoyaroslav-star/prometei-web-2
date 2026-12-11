@@ -1,0 +1,19 @@
+# Manual pilot Blueprint template. Do not apply to the existing static site.
+# Requires an independently provisioned free persistent PostgreSQL database.
+# Never commit the connection string. Review plan and charges before applying.
+services:
+  - type: web
+    name: prometei-id-pilot
+    runtime: node
+    plan: free
+    branch: render-original-content-20261201
+    rootDir: scripts/testswap-service
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: off
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: PROMETEI_ID_ENABLED
+        value: "1"
