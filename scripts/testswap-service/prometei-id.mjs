@@ -52,7 +52,7 @@ export async function mountPrometeiId(app,pool,origin){
   .map(value=>value.trim().toLowerCase())
   .filter(value=>/^[a-f0-9]{64}$/.test(value)));
  const rate=new Map();
- const canSignIn=(identity,contact)=>allowedIdentities.has(identity)||(publicRegistration&&!!contact);
+ const canSignIn=(identity,contact)=>publicRegistration?!!contact:allowedIdentities.has(identity);
  function limit(req,res,next){
   const now=Date.now(),key=req.ip||'unknown';
   for(const [k,v] of rate)if(v.until<=now)rate.delete(k);
@@ -61,6 +61,7 @@ export async function mountPrometeiId(app,pool,origin){
   if(++v.n>90)return fail(res,429,'rate_limited');
   next();
  }
+ app.get('/auth/prometei/status',(req,res)=>res.json({registration_mode:publicRegistration?'public':'restricted',preapproval_required:!publicRegistration,signed_contact_required:publicRegistration}));
  app.get('/pilot', (req,res) => {
   const nonce = token();
   res.set('Content-Security-Policy', "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
@@ -96,7 +97,7 @@ export async function mountPrometeiId(app,pool,origin){
   const hasContact=['contact_address','contact_public_key','contact_signature','contact_visible'].some(k=>Object.hasOwn(req.body||{},k));
   const contact=hasContact?verifyContactProof(origin,id,identity,req.body):null;
   if(hasContact&&!contact)return fail(res,400,'invalid_contact_proof');
-  if(publicRegistration&&!allowedIdentities.has(identity)&&!contact){
+  if(publicRegistration&&!contact){
    await pool.query("UPDATE ts_prometei_flows SET failure_code='contact_required' WHERE id=$1 AND identity IS NULL AND expires_at>now()",[id]);
    return fail(res,400,'contact_required');
   }
@@ -133,7 +134,7 @@ export async function mountPrometeiId(app,pool,origin){
    await db.query('COMMIT');
    res.clearCookie('__Host-pid-flow',opts);
    res.cookie('__Host-ts-session',raw,{httpOnly:true,secure:true,sameSite:'lax',path:'/',maxAge:30*86400000});
-   res.json({status:'authenticated',contact_synced:!!contact,has_contact:!!u.rows[0].prometei_contact,contact_verified:u.rows[0].contact_verified===true});
+   res.json({status:'authenticated',registration_mode:publicRegistration?'public':'restricted',contact_synced:!!contact,has_contact:!!u.rows[0].prometei_contact,contact_verified:u.rows[0].contact_verified===true});
   }catch(e){await db.query('ROLLBACK');throw e}finally{db.release()}
  });
 }
