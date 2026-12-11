@@ -4,10 +4,12 @@ import {OAuth2Client} from 'google-auth-library';
 import {mountPrometeiId} from './prometei-id.mjs';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 
-const required=['DATABASE_URL','PUBLIC_ORIGIN'];
+const required=['DATABASE_URL'];
 const pidEnabled=process.env.PROMETEI_ID_ENABLED==='1';
 for(const key of required) if(!process.env[key]) throw new Error('Missing environment variable: '+key);
-const origin=new URL(process.env.PUBLIC_ORIGIN).origin;
+const configuredOrigin=process.env.PUBLIC_ORIGIN||process.env.RENDER_EXTERNAL_URL;
+if(!configuredOrigin)throw new Error('Missing PUBLIC_ORIGIN or RENDER_EXTERNAL_URL');
+const origin=new URL(configuredOrigin).origin;
 if(!origin.startsWith('https://'))throw new Error('PUBLIC_ORIGIN must use HTTPS');
 const callback=origin+'/auth/google/callback';
 const google=process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET?new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,callback):null;
