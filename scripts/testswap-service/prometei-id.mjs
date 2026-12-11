@@ -30,6 +30,10 @@ export async function mountPrometeiId(app,pool,origin){
   if(++v.n>90)return fail(res,429,'rate_limited');
   next();
  }
+ app.get('/auth/prometei',limit,(req,res)=>{
+  res.set('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  res.type('html').send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROMETEI ID — pilot</title><style>body{font:16px system-ui;background:#0d1422;color:#f2f5ff;padding:24px}main{max-width:480px;margin:8vh auto;padding:25px;border:1px solid #94744d;border-radius:22px;background:#172233}h1{color:#ffca87}button{padding:14px;border:1px solid #e7ac68;border-radius:12px;background:#392b1e;color:#ffdaac;font:inherit;cursor:pointer}code{display:block;overflow-wrap:anywhere;padding:16px;background:#0b1421;margin:12px 0;color:#78e4d9}p{line-height:1.6}</style><main><h1>✦ PROMETEI ID</h1><p>Developer pilot. Requires an updated PROMETEI app. Never share the request with another person.</p><button id="start">Create sign-in request</button><p id="status" role="status"></p><div id="details" hidden><p>Open the PROMETEI ID screen in your own phone, enter this request, and compare the verification code before approving:</p><code id="request"></code><p>Verification code: <strong id="code"></strong></p><button id="copy">Copy request</button></div><script>const el=id=>document.getElementById(id);let epoch=0;const post=async(path,body)=>fetch("/auth/prometei/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});el("start").onclick=async()=>{const run=++epoch;el("start").disabled=true;el("details").hidden=true;try{const r=await post("start",{});if(!r.ok)throw Error();const f=await r.json();el("request").textContent=f.id;el("code").textContent=f.verification_code;el("details").hidden=false;el("status").textContent="Waiting for confirmation on your phone…";const deadline=Date.now()+f.expires_in*1000;while(epoch===run&&Date.now()<deadline){await new Promise(resolve=>setTimeout(resolve,3000));const p=await post("finish",{id:f.id});if(p.status===202)continue;if(!p.ok)break;const j=await p.json();if(j.status==="authenticated"){el("details").hidden=true;el("status").textContent="Signed in. Pilot session created.";return}}el("status").textContent="Request expired. Create a new one."}catch{el("status").textContent="Service unavailable. Try again."}finally{el("start").disabled=false}};el("copy").onclick=async()=>{try{await navigator.clipboard.writeText(el("request").textContent)}catch{el("status").textContent="Select and copy the request manually."}}</script></main></html>');
+ });
  app.post('/auth/prometei/start',limit,async(req,res)=>{
   const old=cookie(req,'__Host-pid-flow');
   if(validToken(old))await pool.query('DELETE FROM ts_prometei_flows WHERE browser_hash=$1',[hash(old)]);
@@ -37,7 +41,7 @@ export async function mountPrometeiId(app,pool,origin){
   const id=token(),secret=token();
   await pool.query("INSERT INTO ts_prometei_flows(id,browser_hash,expires_at) VALUES($1,$2,now()+interval '3 minutes')",[id,hash(secret)]);
   res.cookie('__Host-pid-flow',secret,{...opts,maxAge:180000});
-  res.json({id,origin,expires_in:180});
+  res.json({id,origin,verification_code:hash(id).slice(0,8).toUpperCase(),expires_in:180});
  });
  // Android submits proof directly over HTTPS, without browser cookies.
  // The native app must fetch the challenge and explicitly confirm the browser's displayed
