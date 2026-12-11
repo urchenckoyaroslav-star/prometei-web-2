@@ -2,12 +2,15 @@ import express from 'express';
 import pg from 'pg';
 import {OAuth2Client} from 'google-auth-library';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const required=['DATABASE_URL','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','PUBLIC_ORIGIN'];
 for(const key of required) if(!process.env[key]) throw new Error('Missing environment variable: '+key);
 const origin=new URL(process.env.PUBLIC_ORIGIN).origin;
 if(!origin.startsWith('https://'))throw new Error('PUBLIC_ORIGIN must use HTTPS');
 const callback=origin+'/auth/google/callback';
+const webRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../testswap-web');
 const google=new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,callback);
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10});
 const app=express();app.disable('x-powered-by');app.set('trust proxy',1);
@@ -50,7 +53,7 @@ function appInput(b){
 }
 async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
 app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
-app.get('/',(req,res)=>res.type('text/plain').send('TestSwap service API. Live frontend integration is not yet enabled.'));
+app.get('/',(req,res)=>res.sendFile(path.join(webRoot,'index.html')));
 app.get('/auth/google',async(req,res)=>{
  const state=token(),verifier=token(),nonce=token();
  await query('DELETE FROM ts_oauth_flows WHERE expires_at<now()');
@@ -126,6 +129,7 @@ app.put('/api/tests/:id/notes',idGuard,auth,async(req,res)=>{
  if(n>Math.min(14,Math.floor(elapsed/86400000)+1))return error(res,400,'future_day');
  const row=await one('INSERT INTO ts_notes(test_id,day,body) VALUES($1,$2,$3) ON CONFLICT(test_id,day) DO UPDATE SET body=excluded.body,recorded_at=now() RETURNING *',[req.params.id,n,body.trim()]);res.json(row);
 });
+app.use('/testswap-web',express.static(webRoot,{index:'index.html',fallthrough:true}));
 app.use((req,res)=>error(res,404,'not_found'));
 app.use((err,req,res,next)=>{console.error('Request failed:',err.code||err.name);if(!res.headersSent)error(res,500,'server_error');else next(err)});
 const port=Number(process.env.PORT||10000);app.listen(port,'0.0.0.0',()=>console.log('TestSwap API listening',port));
