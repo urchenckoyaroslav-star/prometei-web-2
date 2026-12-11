@@ -40,7 +40,7 @@ schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_id text UNIQ
 schema.push("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_prometei_contact_format' AND conrelid='ts_users'::regclass) THEN ALTER TABLE ts_users ADD CONSTRAINT ts_prometei_contact_format CHECK (prometei_contact IS NULL OR (length(prometei_contact)=66 AND prometei_contact ~ '^0x[0-9A-Fa-f]{64}$')); END IF; END $$");
 schema.push('ALTER TABLE ts_apps ADD COLUMN IF NOT EXISTS duration_days integer NOT NULL DEFAULT 14 CHECK(duration_days BETWEEN 1 AND 20)');
 schema.push('ALTER TABLE ts_tests ADD COLUMN IF NOT EXISTS duration_days integer NOT NULL DEFAULT 14 CHECK(duration_days BETWEEN 1 AND 20)');
-schema.push("DO $ BEGIN IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_notes_day_check' AND conrelid='ts_notes'::regclass) THEN ALTER TABLE ts_notes DROP CONSTRAINT ts_notes_day_check; END IF; ALTER TABLE ts_notes ADD CONSTRAINT ts_notes_day_check CHECK(day BETWEEN 1 AND 20); END $");
+schema.push("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_notes_day_check' AND conrelid='ts_notes'::regclass) THEN ALTER TABLE ts_notes DROP CONSTRAINT ts_notes_day_check; END IF; ALTER TABLE ts_notes ADD CONSTRAINT ts_notes_day_check CHECK(day BETWEEN 1 AND 20); END $$");
 for(const statement of schema)await pool.query(statement);
 const token=()=>randomBytes(32).toString('base64url');
 const hash=s=>createHash('sha256').update(s).digest('hex');
