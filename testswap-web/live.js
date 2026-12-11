@@ -4,7 +4,7 @@
   const API = window.TESTSWAP_API_ORIGIN || location.origin;
   const words = {
     en: {
-      connected: 'Connected to the shared TestSwap workspace. Your changes are saved to the server.',
+      connected: 'Connected to the shared TestSwap workspace. Your changes are saved to the server.', catalogApp: 'Shared app', inviteHelp: 'Send a request to the developer. The invitation is stored in TestSwap and can be accepted or declined.',
       signIn: 'Sign in to enable shared apps, invitations and testing records.',
       offline: 'TestSwap server is unavailable right now. Your local preview remains on this device.',
       logout: 'Sign out', deleteAccount: 'Delete my account', deleteConfirm: 'Delete your TestSwap account and all associated data? This cannot be undone.',
@@ -16,7 +16,7 @@
       serverError: 'The server could not complete that action.', requestSent: 'Invitation sent.', contactCode: 'Contact code'
     },
     ru: {
-      connected: 'TestSwap подключён к общей базе. Изменения сохраняются на сервере.',
+      connected: 'TestSwap подключён к общей базе. Изменения сохраняются на сервере.', catalogApp: 'В общем каталоге', inviteHelp: 'Отправьте разработчику запрос на тестирование. Запрос появится в TestSwap, его можно принять или отклонить.',
       signIn: 'Войдите, чтобы использовать общий каталог, приглашения и записи тестов.',
       offline: 'Сервер TestSwap сейчас недоступен. Локальная демоверсия остаётся на этом устройстве.',
       logout: 'Выйти', deleteAccount: 'Удалить аккаунт', deleteConfirm: 'Удалить аккаунт TestSwap и все связанные данные? Это нельзя отменить.',
@@ -28,7 +28,7 @@
       serverError: 'Сервер не смог выполнить действие.', requestSent: 'Приглашение отправлено.', contactCode: 'Код контакта'
     },
     es: {
-      connected: 'TestSwap está conectado al espacio compartido. Los cambios se guardan en el servidor.',
+      connected: 'TestSwap está conectado al espacio compartido. Los cambios se guardan en el servidor.', catalogApp: 'App compartida', inviteHelp: 'Envía una solicitud al desarrollador. Aparecerá en TestSwap y podrá aceptarla o rechazarla.',
       signIn: 'Inicia sesión para usar el catálogo, las invitaciones y los registros de pruebas compartidos.',
       offline: 'El servidor de TestSwap no está disponible. La vista previa local sigue en este dispositivo.',
       logout: 'Cerrar sesión', deleteAccount: 'Eliminar mi cuenta', deleteConfirm: '¿Eliminar tu cuenta de TestSwap y todos sus datos? No se puede deshacer.',
@@ -49,6 +49,7 @@
   let remoteTests = [];
   let selectedTestId = '';
   let pendingTargetId = '';
+  let offlineMessage = '';
 
   const say = (key) => (words[st.lang] || words.en)[key] || words.en[key] || key;
   const notify = (msg) => {
@@ -98,7 +99,7 @@
   }
   function applySession() {
     const test = testForCalendar();
-    if (!test || test.tester !== me?.id || !test.joined_at) {
+    if (!test || test.tester !== me?.id || !test.joined_at || test.left_at) {
       st.session = null;
       return;
     }
@@ -139,7 +140,8 @@
     me = null;
     $('login').hidden = false;
     $('login').style.display = '';
-    $('preview').textContent = message || say('signIn');
+    offlineMessage = message || say('signIn');
+    $('preview').textContent = offlineMessage;
     const account = $('live-account');
     if (account) account.remove();
   }
@@ -179,7 +181,7 @@
     return '<article class="app-card"><div class="apphead"><div class="appicon">' + e(a.name.slice(0, 2).toUpperCase()) +
       '</div><div><h3>' + e(a.name) + '</h3><div class="muted">' + e(t(a.category)) + ' · ' + e(a.lang.toUpperCase()) + '</div>' + who +
       '</div></div><div class="chips"><span class="pill">' + e(t(a.kind)) + '</span><span class="pill">' +
-      e(owned ? t('draft') : say('accepted')) + '</span></div><p>' + e(a.description) + '</p><div class="actions">' + play + actions + '</div></article>';
+      e(owned ? t('draft') : say('catalogApp')) + '</span></div><p>' + e(a.description) + '</p><div class="actions">' + play + actions + '</div></article>';
   }
   const oldExamples = examples;
   const oldCard = card;
@@ -237,7 +239,7 @@
         '<div class="actions">' + actions + '</div>' + notes + '</article>';
     }).join('');
     const empty = ownTests.length ? '' : '<div class="empty">' + e(say('noTests')) + '</div>';
-    return heading('tests') + (current && current.tester === me.id && current.joined_at ? calendar() : '') +
+    return heading('tests') + (current && current.tester === me.id && current.joined_at && !current.left_at ? calendar() : '') +
       '<div class="grid">' + (cards || empty) + '</div>';
   };
   const oldContactProfile = contactProfile;
@@ -267,6 +269,8 @@
     if (live && me) {
       $('preview').textContent = say('connected');
       addAccountButton();
+    } else {
+      $('preview').textContent = offlineMessage || say('signIn');
     }
   };
 
@@ -301,7 +305,7 @@
       const targetApp = remoteCatalog.find(x => x.id === arg);
       const ownOptions = ['<option value="">—</option>'].concat(remoteMine.map(x =>
         '<option value="' + e(x.id) + '">' + e(x.name) + '</option>')).join('');
-      modal(targetApp?.name || t('invite'), '<p>' + e(t('inviteHelp')) + '</p>' +
+      modal(targetApp?.name || t('invite'), '<p>' + e(say('inviteHelp')) + '</p>' +
         (remoteMine.length ? '<label class="field">' + e(say('mutual')) + '<select id="own-app">' + ownOptions + '</select></label>' : '') +
         button(t('invite'), 'send-invite', 'primary', arg));
     } else if (action === 'send-invite') {
@@ -414,5 +418,7 @@
         setOffline(say('offline'));
       }
     }
+    setInterval(() => { if (live && !document.hidden) refresh().catch(err => { if (err.status === 401) setOffline(say('signIn')); }); }, 60000);
+    document.addEventListener('visibilitychange', () => { if (live && !document.hidden) refresh().catch(err => { if (err.status === 401) setOffline(say('signIn')); }); });
   })();
 })();
