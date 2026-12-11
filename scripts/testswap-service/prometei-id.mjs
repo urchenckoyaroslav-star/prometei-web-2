@@ -1,5 +1,5 @@
-// PROMETEI ID v1: a dedicated Android Keystore P-256 identity, NOT an asserted
-// messenger contact code. Keep disabled until Android integration and security tests pass.
+// Quick ID authenticates the website account; v167 additionally proves the messenger contact.
+// The public address is derived from the messenger public key and is never trusted as free text.
 import {readFileSync} from 'node:fs';
 import QRCode from 'qrcode';
 import {createHash,randomBytes,randomUUID,createPublicKey,verify} from 'node:crypto';
@@ -20,11 +20,30 @@ export function verifyProof(origin,id,publicKey,signature){
   return hash(key.export({type:'spki',format:'der'}));
  }catch{return null}
 }
+export function contactMessage(origin,id,identity,address,visible){
+ return Buffer.from('PROMETEI-CONTACT/1\n'+origin+'\n'+id+'\n'+identity+'\n'+address+'\n'+(visible?'1':'0')+'\n','utf8');
+}
+export function verifyContactProof(origin,id,identity,b){
+ if(!validToken(id)||! /^[a-f0-9]{64}$/.test(identity)||typeof b?.contact_visible!=='boolean'||typeof b.contact_address!=='string'||! /^0x[0-9A-F]{64}$/.test(b.contact_address)||typeof b.contact_public_key!=='string'||! /^[A-Za-z0-9_-]{100,150}$/.test(b.contact_public_key)||typeof b.contact_signature!=='string'||! /^[A-Za-z0-9_-]{80,110}$/.test(b.contact_signature))return null;
+ try{
+  const der=Buffer.from(b.contact_public_key,'base64url');
+  const key=createPublicKey({key:der,format:'der',type:'spki'});
+  if(key.asymmetricKeyType!=='ec'||key.asymmetricKeyDetails?.namedCurve!=='prime256v1')return null;
+  const canonical=key.export({format:'der',type:'spki'});
+  if(!der.equals(canonical))return null;
+  const address='0x'+hash(canonical).toUpperCase();
+  if(address!==b.contact_address)return null;
+  if(!verify('sha256',contactMessage(origin,id,identity,address,b.contact_visible),key,Buffer.from(b.contact_signature,'base64url')))return null;
+  return {address,visible:b.contact_visible};
+ }catch{return null}
+}
 export async function mountPrometeiId(app,pool,origin){
  await pool.query('ALTER TABLE ts_users ALTER COLUMN google_sub DROP NOT NULL');
  await pool.query('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_id text UNIQUE');
  await pool.query('CREATE TABLE IF NOT EXISTS ts_prometei_flows(id text PRIMARY KEY,browser_hash text NOT NULL,expires_at timestamptz NOT NULL,identity text)');
  await pool.query('ALTER TABLE ts_prometei_flows ADD COLUMN IF NOT EXISTS enrollment_fingerprint text');
+ await pool.query('ALTER TABLE ts_prometei_flows ADD COLUMN IF NOT EXISTS contact_address text');
+ await pool.query('ALTER TABLE ts_prometei_flows ADD COLUMN IF NOT EXISTS contact_visible boolean');
  const allowedIdentities=new Set((process.env.PROMETEI_ID_ALLOWED_FINGERPRINTS||'')
   .split(',')
   .map(value=>value.trim().toLowerCase())
@@ -70,11 +89,14 @@ export async function mountPrometeiId(app,pool,origin){
   const {id,public_key,signature}=req.body||{};
   const identity=verifyProof(origin,id,public_key,signature);
   if(!identity)return fail(res,400,'invalid_proof');
+  const hasContact=['contact_address','contact_public_key','contact_signature','contact_visible'].some(k=>Object.hasOwn(req.body||{},k));
+  const contact=hasContact?verifyContactProof(origin,id,identity,req.body):null;
+  if(hasContact&&!contact)return fail(res,400,'invalid_contact_proof');
   if(!allowedIdentities.has(identity)){
    await pool.query('UPDATE ts_prometei_flows SET enrollment_fingerprint=$2 WHERE id=$1 AND identity IS NULL AND enrollment_fingerprint IS NULL AND expires_at>now()',[id,identity]);
    return fail(res,403,'pilot_access_denied');
   }
-  const r=await pool.query('UPDATE ts_prometei_flows SET identity=$2 WHERE id=$1 AND identity IS NULL AND expires_at>now() RETURNING id',[id,identity]);
+  const r=await pool.query('UPDATE ts_prometei_flows SET identity=$2,contact_address=$3,contact_visible=$4 WHERE id=$1 AND identity IS NULL AND expires_at>now() RETURNING id',[id,identity,contact?.address??null,contact?.visible??null]);
   if(!r.rowCount)return fail(res,409,'expired_or_used');
   res.json({ok:true});
  });
@@ -84,12 +106,13 @@ export async function mountPrometeiId(app,pool,origin){
   const db=await pool.connect();
   try{
    await db.query('BEGIN');
-   const r=await db.query('SELECT identity,enrollment_fingerprint FROM ts_prometei_flows WHERE id=$1 AND browser_hash=$2 AND expires_at>now() FOR UPDATE',[id,hash(secret)]);
+   const r=await db.query('SELECT identity,enrollment_fingerprint,contact_address,contact_visible FROM ts_prometei_flows WHERE id=$1 AND browser_hash=$2 AND expires_at>now() FOR UPDATE',[id,hash(secret)]);
    if(!r.rowCount){await db.query('ROLLBACK');return fail(res,404,'expired_or_invalid')}
    const identity=r.rows[0].identity;
    if(!identity){await db.query('ROLLBACK');const fingerprint=r.rows[0].enrollment_fingerprint;return res.status(202).json(fingerprint?{status:'enrollment_required',fingerprint}:{status:'pending'})}
    if(!allowedIdentities.has(identity)){await db.query('ROLLBACK');return fail(res,403,'pilot_access_denied')}
-   const u=await db.query("INSERT INTO ts_users(id,prometei_id,display_name) VALUES($1,$2,'PROMETEI user') ON CONFLICT(prometei_id) DO UPDATE SET prometei_id=excluded.prometei_id RETURNING id",[randomUUID(),identity]);
+   const contact=r.rows[0].contact_address,visible=r.rows[0].contact_visible===true;
+    const u=await db.query("INSERT INTO ts_users(id,prometei_id,display_name,prometei_contact,contact_catalog_visible,contact_verified) VALUES($1,$2,'PROMETEI user',$3,$4,$3::text IS NOT NULL) ON CONFLICT(prometei_id) DO UPDATE SET prometei_contact=COALESCE(excluded.prometei_contact,ts_users.prometei_contact),contact_catalog_visible=CASE WHEN excluded.contact_verified THEN excluded.contact_catalog_visible ELSE ts_users.contact_catalog_visible END,contact_verified=ts_users.contact_verified OR excluded.contact_verified RETURNING id",[randomUUID(),identity,contact,visible]);
    const raw=token(),old=cookie(req,'__Host-ts-session');
    if(old)await db.query('DELETE FROM ts_auth_sessions WHERE hash=$1',[hash(old)]);
    await db.query("INSERT INTO ts_auth_sessions VALUES($1,$2,now()+interval '30 days')",[hash(raw),u.rows[0].id]);
