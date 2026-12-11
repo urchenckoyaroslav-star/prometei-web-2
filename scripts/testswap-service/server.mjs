@@ -34,6 +34,7 @@ const schema=[
 'CREATE TABLE IF NOT EXISTS ts_notes(test_id uuid REFERENCES ts_tests(id) ON DELETE CASCADE NOT NULL, day integer NOT NULL CHECK(day BETWEEN 1 AND 14), body text NOT NULL CHECK(length(body) BETWEEN 10 AND 1500), recorded_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(test_id,day))'
 ];
 schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_contact text');
+schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_id text UNIQUE');
 schema.push("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_prometei_contact_format' AND conrelid='ts_users'::regclass) THEN ALTER TABLE ts_users ADD CONSTRAINT ts_prometei_contact_format CHECK (prometei_contact IS NULL OR (length(prometei_contact)=66 AND prometei_contact ~ '^0x[0-9A-Fa-f]{64}$')); END IF; END $$");
 for(const statement of schema)await pool.query(statement);
 const token=()=>randomBytes(32).toString('base64url');
@@ -54,7 +55,7 @@ function appInput(b){
  if(b.kind==='closed'&&(!https(b.opt,'play.google.com',/^\/apps\/testing\//)||b.group&&!https(b.group,'groups.google.com')))return null;
  return [b.name.trim(),b.description.trim(),b.kind,b.category,b.lang,b.kind==='closed'&&b.group?b.group:null,b.kind==='closed'?b.opt:null,b.play,n];
 }
-async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
+async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact,u.prometei_id FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
 app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
 app.get('/',(req,res)=>res.type('text/plain').send('TestSwap service API. Live frontend integration is not yet enabled.'));
 if(pidEnabled)await mountPrometeiId(app,pool,origin);
@@ -98,7 +99,18 @@ app.get('/api/requests/:id/contact',idGuard,auth,async(req,res)=>{
  if(!partner)return error(res,404,'not_found');
  res.json({display_name:partner.display_name,prometei_contact:partner.prometei_contact});
 });
-app.post('/api/logout',auth,async(req,res)=>{await query('DELETE FROM ts_auth_sessions WHERE hash=$1',[hash(cookie(req,'__Host-ts-session'))]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
+app.post('/api/logout',auth,async(req,res)=>{
+ const raw=cookie(req,'__Host-ts-session'),flow=cookie(req,'__Host-pid-flow');
+ const db=await pool.connect();
+ try{await db.query('BEGIN');
+  if(pidEnabled&&/^[A-Za-z0-9_-]{43}$/.test(flow))await db.query('DELETE FROM ts_prometei_flows WHERE browser_hash=$1',[hash(flow)]);
+  await db.query('DELETE FROM ts_auth_sessions WHERE hash=$1',[hash(raw)]);
+  await db.query('COMMIT');
+ }catch(e){await db.query('ROLLBACK');throw e}finally{db.release()}
+ res.clearCookie('__Host-ts-session',cookieOpts);
+ res.clearCookie('__Host-pid-flow',{...cookieOpts,sameSite:'strict'});
+ res.json({ok:true});
+});
 app.delete('/api/me',auth,async(req,res)=>{await query('DELETE FROM ts_users WHERE id=$1',[req.uid]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
 app.get('/api/apps',auth,async(req,res)=>res.json((await query('SELECT a.id,a.owner,a.name,a.description,a.kind,a.category,a.lang,a.target,u.display_name FROM ts_apps a JOIN ts_users u ON u.id=a.owner WHERE a.active AND a.owner<>$1 ORDER BY a.created_at DESC LIMIT 100',[req.uid])).rows));
 app.get('/api/my-apps',auth,async(req,res)=>res.json((await query('SELECT * FROM ts_apps WHERE owner=$1 ORDER BY created_at DESC LIMIT 100',[req.uid])).rows));
