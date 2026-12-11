@@ -11,17 +11,26 @@ button,input,textarea,select{font:inherit;color:inherit;background:#0d1422;borde
 button{cursor:pointer;margin:4px 8px 4px 0}input,textarea,select{box-sizing:border-box;width:100%;display:block;margin:5px 0 12px}
 a{color:#9ee9d9}h2{font-size:1.2rem}article{border-top:1px solid #465573;padding-top:12px;margin-top:12px}
 code{overflow-wrap:anywhere}label{display:block}#status{min-height:1.5em}
+
+[hidden]{display:none!important}*{box-sizing:border-box}body{max-width:1300px;margin:24px auto;padding:0 18px;background:radial-gradient(ellipse at top left,#153b45,transparent 52%),#0d1422;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #34475b}header h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.04em}header a{font-size:14px}
+#account{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start}#live-nav{position:sticky;top:12px;display:grid;gap:9px;padding-left:14px}#live-nav:before{content:"";width:2px;position:absolute;left:3px;top:25px;bottom:25px;background:linear-gradient(#55e8df,#60b5ff,#b798ff,#61e5a4,#ffad67,#ffda76,#f895c5)}
+#live-nav button{margin:0;display:flex;align-items:center;text-align:left;gap:11px;color:#f1f5ff;position:relative;min-height:52px;border-color:color-mix(in srgb,var(--color) 45%,#34475b);background:linear-gradient(110deg,color-mix(in srgb,var(--color) 11%,#101b2b),#101b2b);border-radius:13px}#live-nav button:before{content:"";position:absolute;width:7px;height:7px;left:-15px;background:var(--color);border-radius:50%;box-shadow:0 0 9px var(--color)}
+#live-nav button[aria-current="page"],#live-nav button:hover{border-color:var(--color);box-shadow:0 0 17px color-mix(in srgb,var(--color) 22%,transparent)}#live-nav svg{width:24px;height:24px;fill:none;stroke:var(--color);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#live-content{min-width:0}#live-content section{margin:0 0 16px;border-color:color-mix(in srgb,var(--section,#55e8df) 42%,#34475b);background:linear-gradient(140deg,#172638,#111c2c);box-shadow:0 10px 25px #0002;border-radius:20px}#live-content h2{color:var(--section,#55e8df);margin-top:0}#summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}#summary button{display:grid;text-align:left;gap:6px;margin:0;padding:15px;min-height:80px;border-color:var(--color)}#summary strong{color:var(--color);font-size:26px}#summary span{font-size:13px}#signin a,#live-content button{min-height:42px}#signin a{display:inline-flex;align-items:center;padding:10px 14px;border:1px solid #d2aa70;color:#ffcf8c;border-radius:12px;background:#33281f}#live-content article{padding:16px;border:1px solid #34475b;border-radius:14px;margin:12px 0}#live-content article h3{margin-top:0}#live-content p{overflow-wrap:anywhere;color:#c5d3e6}#live-content code{display:block;white-space:normal;color:#ffda76}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0}.days span{padding:7px 2px;text-align:center;border:1px solid #34475b;border-radius:7px;font-size:12px;color:#aabbd1}.days .elapsed{border-color:#61e5a4;color:#61e5a4}.days .noted{background:#214536;color:#b8ffd5;border-color:#61e5a4}button:focus-visible,a:focus-visible{outline:2px solid #ffda76;outline-offset:3px}button:disabled{opacity:.5;cursor:not-allowed}#status{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){#account{grid-template-columns:1fr;gap:14px}#live-nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr));padding:0}#live-nav:before,#live-nav button:before{display:none}#live-nav button{font-size:13px;min-width:0}#live-content section{padding:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 <body>
-<a href="https://prometei-web-2.onrender.com/testswap-web/">← TestSwap</a>
-<h1>TestSwap · PROMETEI ID</h1>
+<header><h1>TestSwap <small style="font-size:13px;color:#9ee9d9">BY PROMETEI</small></h1><a href="https://prometei-web-2.onrender.com/testswap-web/">← Public preview</a></header>
 <p id="status" role="status">Checking your session…</p>
 <section id="signin" hidden>
   <p>Sign in with an approved PROMETEI test device.</p>
   <a href="/auth/prometei">Sign in with PROMETEI ID</a>
 </section>
 <div id="account" hidden>
-  <section>
+<nav id="live-nav" aria-label="TestSwap"></nav><main id="live-content"><section data-screen="dash"><h2>Overview · Live pilot</h2><p>All account data below is loaded from the shared TestSwap server. Only approved test devices can sign in.</p><div id="summary"></div></section>
+  <section data-screen="contact" hidden>
     <h2>Your PROMETEI contact</h2>
     <p>Copy your public contact code from your messenger profile. Partners can view it after an invitation is accepted.</p>
     <form id="contact">
@@ -31,10 +40,10 @@ code{overflow-wrap:anywhere}label{display:block}#status{min-height:1.5em}
       <button>Save contact</button>
       <button type="button" id="remove">Remove contact</button>
     </form>
-    <button id="logout">Sign out</button>
+    <button id="logout">Sign out</button><a href="https://play.google.com/store/apps/details?id=com.meshnetwork.app" target="_blank" rel="noopener noreferrer">Install PROMETEI</a>
   </section>
-  <section>
-    <h2>Publish an app for testing</h2>
+  <section data-screen="mine" hidden>
+    <h2>My apps</h2><div id="my-apps"></div><h2>Publish an app for testing</h2>
     <form id="publish">
       <label>App name<input name="name" required minlength="2" maxlength="70"></label>
       <label>Description<textarea name="description" required minlength="10" maxlength="700"></textarea></label>
@@ -46,8 +55,8 @@ code{overflow-wrap:anywhere}label{display:block}#status{min-height:1.5em}
       <button>Publish</button>
     </form>
   </section>
-  <section><h2>Apps available for testing</h2><div id="apps"></div></section>
-  <section><h2>Invitations and partner contacts</h2><div id="requests"></div></section>
+  <section data-screen="browse" hidden><h2>Apps available for testing</h2><label>Search catalog<input id="search" type="search" placeholder="App name or category"></label><div id="apps"></div></section>
+  <section data-screen="inbox" hidden><h2>Invitations and partner contacts</h2><div id="requests"></div></section><section data-screen="tests" hidden><h2>My tests · SMART 14</h2><div id="tests"></div></section><section data-screen="how" hidden><h2>How it works</h2><p>Save your public PROMETEI contact, publish or discover an app, invite a partner, accept a request, join the real test through Google Play, and record useful observations. The calendar records your own participation; it does not verify Google Play eligibility.</p><p>Private messenger keys never leave your phone. Contact ownership is not established by entering a public code. Only accepted partners can access that code.</p><a href="https://support.google.com/googleplay/android-developer/answer/14151465" target="_blank" rel="noopener noreferrer">Google Play testing requirements</a></section></main>
 </div>
 <script nonce="__PILOT_NONCE__">
 'use strict';
@@ -100,23 +109,42 @@ function showSignIn() {
   el('signin').hidden = false;
   status('');
 }
-let me;
+let me, cachedApps=[], myApps=[], liveTests=[], liveRequests=[];
+
+const sections=[['dash','Overview','#55e8df','<path d="m12 3 9 9-9 9-9-9 9-9Z"/>'],['browse','Catalog','#60b5ff','<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>'],['mine','My apps','#b798ff','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'],['tests','My tests','#61e5a4','<path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m8 12 3 3 5-6"/>'],['inbox','Invitations','#ffad67','<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'],['contact','PROMETEI contact','#ffda76','<circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m10 8-4 7m8-7 4 7M8 18h8"/>'],['how','How it works','#f895c5','<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.1 2.2c-1.2.8-1.6 1.3-1.6 2.8M12 17h.01"/>']];
+function showScreen(key){
+ const item=sections.find(x=>x[0]===key);if(!item)return;
+ el('live-content').style.setProperty('--section',item[2]);
+ for(const s of document.querySelectorAll('[data-screen]'))s.hidden=s.dataset.screen!==key;
+ for(const b of el('live-nav').querySelectorAll('button')){if(b.dataset.key===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+}
+for(const [key,label,color,icon] of sections){const b=add(el('live-nav'),'button','');b.type='button';b.dataset.key=key;b.style.setProperty('--color',color);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg>';add(b,'span',label);b.onclick=()=>showScreen(key)}
+showScreen('dash');
+function renderCatalog(){
+ el('apps').replaceChildren();const q=el('search').value.toLowerCase().trim();const apps=cachedApps.filter(a=>[a.name,a.description,a.category].join(' ').toLowerCase().includes(q));
+ if(!apps.length)add(el('apps'),'p','No matching apps from other testers.');
+ for(const app of apps){
+  const row=add(el('apps'),'article','');add(row,'h3',app.name);add(row,'p',app.description);add(row,'p',app.kind+' · '+app.category);
+  const own=add(row,'select','');own.setAttribute('aria-label','Optional reciprocal app');const none=add(own,'option','Volunteer test only');none.value='';
+  for(const a of myApps.filter(x=>x.active)){const o=add(own,'option',a.name);o.value=a.id}
+  button(row,'Invite to test',async()=>{if(!me.prometei_contact){showScreen('contact');status('Save your PROMETEI contact first.');return}await api('/api/requests','POST',{target_app:app.id,...(own.value?{own_app:own.value}:{})});await refresh();showScreen('inbox');status('Invitation sent.')});
+ }
+}
+el('search').oninput=renderCatalog;
+function renderMine(){el('my-apps').replaceChildren();if(!myApps.length)add(el('my-apps'),'p','No published apps yet.');for(const a of myApps){const row=add(el('my-apps'),'article','');add(row,'h3',a.name);add(row,'p',a.description);add(row,'p',a.active?'Active':'Archived');if(a.active)button(row,'Archive',async()=>{if(!confirm('Archive this app?'))return;await api('/api/apps/'+encodeURIComponent(a.id),'DELETE');await refresh()})}}
+function renderTests(){el('tests').replaceChildren();if(!liveTests.length)add(el('tests'),'p','No accepted testing requests yet.');for(const t of liveTests){const row=add(el('tests'),'article','');add(row,'h3',t.name);const own=t.tester===me.id;add(row,'p',own?'You are the tester':'Tester: '+t.tester_name);const end=t.left_at?Date.parse(t.left_at):Date.now(),joined=t.joined_at?Date.parse(t.joined_at):0;const elapsed=joined?Math.min(14,Math.max(0,Math.floor((end-joined)/86400000))):0;const notes=Array.isArray(t.notes)?t.notes:[];add(row,'p',elapsed+' / 14 elapsed days · '+notes.length+' notes');const days=add(row,'div','');days.className='days';for(let d=1;d<=14;d++){const cell=add(days,'span',String(d));cell.className=notes.some(n=>n.day===d)?'noted':d<=elapsed?'elapsed':''}
+ for(const [url,label] of [[t.play_url,'Google Play'],[t.group_url,'Tester group'],[t.opt_url,'Join testing']]){if(url&&/^https:\/\/(?:play|groups)\.google\.com\//.test(url)){const a=add(row,'a',label+' ↗ ');a.href=url;a.target='_blank';a.rel='noopener noreferrer'}}
+ if(own&&!joined&&!t.left_at)button(row,'Confirm real participation',async()=>{if(!confirm('Confirm that you have joined the actual test?'))return;await api('/api/tests/'+encodeURIComponent(t.id)+'/join','POST',{confirmed:true});await refresh()});
+ if(own&&joined&&!t.left_at){button(row,'Leave test',async()=>{if(!confirm('Record that you left the test?'))return;await api('/api/tests/'+encodeURIComponent(t.id)+'/leave','POST',{});await refresh()});const day=add(row,'select','');day.setAttribute('aria-label','Testing day');for(let n=1;n<=Math.min(14,elapsed+1);n++){const o=add(day,'option','Day '+n);o.value=String(n)}const body=add(row,'textarea','');body.placeholder='Describe what you actually tested (10–1500 characters)';body.maxLength=1500;button(row,'Save note',async()=>{if(body.value.trim().length<10){status('Please write at least 10 characters.');return}await api('/api/tests/'+encodeURIComponent(t.id)+'/notes','PUT',{day:Number(day.value),body:body.value});await refresh();status('Note saved.')})}
+ for(const n of notes)add(row,'p','Day '+n.day+': '+n.body);
+}}
+function renderSummary(){el('summary').replaceChildren();for(const [key,label,value] of [['browse','Catalog',cachedApps.length],['mine','My apps',myApps.filter(a=>a.active).length],['inbox','Invitations',liveRequests.filter(r=>r.status==='pending').length],['tests','Tests',liveTests.length]]){const b=add(el('summary'),'button','');b.type='button';b.style.setProperty('--color',sections.find(x=>x[0]===key)[2]);add(b,'strong',String(value));add(b,'span',label);b.onclick=()=>showScreen(key)}}
 async function refresh() {
-  const [apps, requests] = await Promise.all([api('/api/apps'), api('/api/requests')]);
-  el('apps').replaceChildren();
+  const [apps, requests, own, tests] = await Promise.all([api('/api/apps'),api('/api/requests'),api('/api/my-apps'),api('/api/tests')]);
+  cachedApps=apps;myApps=own;liveTests=tests;liveRequests=requests;renderCatalog();renderMine();renderTests();renderSummary();
+
   el('requests').replaceChildren();
-  if (!apps.length) add(el('apps'), 'p', 'No apps from other testers yet.');
   if (!requests.length) add(el('requests'), 'p', 'No invitations yet.');
-  for (const app of apps) {
-    const row = add(el('apps'), 'article', '');
-    add(row, 'h3', app.name);
-    add(row, 'p', app.description);
-    button(row, 'Invite to test', async () => {
-      await api('/api/requests', 'POST', {target_app: app.id});
-      await refresh();
-      status('Invitation sent.');
-    });
-  }
   for (const request of requests) {
     const outgoing = request.sender === me.id;
     const row = add(el('requests'), 'article', '');
@@ -155,11 +183,13 @@ async function refresh() {
 el('contact').onsubmit = action(el('contact').querySelector('button'), async () => {
   const result = await api('/api/me/prometei-contact', 'PUT', {code: el('code').value});
   el('code').value = result.prometei_contact;
+  me.prometei_contact=result.prometei_contact;
   status('Contact saved to your account.');
 });
 el('remove').onclick = action(el('remove'), async () => {
   await api('/api/me/prometei-contact', 'DELETE');
   el('code').value = '';
+  me.prometei_contact=null;
   status('Contact removed.');
 });
 el('logout').onclick = action(el('logout'), async () => {
@@ -178,6 +208,7 @@ el('publish').onsubmit = action(el('publish').querySelector('button'), async () 
   await api('/api/apps', 'POST', Object.fromEntries(new FormData(el('publish'))));
   el('publish').reset();
   updateReleaseType();
+  await refresh();
   status('App published.');
 });
 (async () => {
@@ -186,6 +217,7 @@ el('publish').onsubmit = action(el('publish').querySelector('button'), async () 
     el('code').value = me.prometei_contact || '';
     await refresh();
     el('account').hidden = false;
+    el('signin').hidden=true;
     status('');
   } catch (error) {
     if (error.status === 401) showSignIn();
