@@ -2,284 +2,235 @@ import fs from 'node:fs';
 import path from 'node:path';
 const content={
   "en": {
-    "label": "Find Android testers",
-    "title": "TestSwap — find Android app testers on Telegram",
-    "desc": "Find real Android beta testers for Google Play closed testing, browse app cards, agree on mutual tests and collect private feedback with TestSwap.",
-    "intro": "Need testers for a new Android app or game? TestSwap is a Telegram bot for independent developers and people who enjoy trying new software. Browse apps one card at a time, find a testing partner and coordinate real testing without leaving Telegram.",
+    "label": "Open free TestSwap",
+    "title": "Free Android app testing — find beta testers with TestSwap",
+    "desc": "Find Android beta testers for free, organize Google Play closed testing and exchange genuine feedback through PROMETEI.",
+    "intro": "TestSwap is our independent web platform for Android developers and testers. Registration and organizing tests are completely free; donations are optional. Discover new apps, find willing partners, and turn real device testing into useful feedback.",
     "sections": [
       [
-        "How to find Google Play closed testers",
-        "Open the bot, choose English or Russian, add your app with its testing links, description and desired test period. Browse Closed Testing cards, select an app and propose a mutual test. Your partner can accept or decline. Follow the developer’s Google Play opt-in instructions and test on your own device."
+        "Register with PROMETEI",
+        "Install or update PROMETEI from Google Play, open TestSwap and confirm the displayed code in the messenger (or scan the QR code on a computer). Your account and signed contact are saved automatically; publishing your address is your choice."
       ],
       [
-        "Discover released Android apps",
-        "Switch to Production to discover public apps, open their Google Play listings and optionally invite a developer to try your own release. Share private feedback and an honest rating from 1 to 5 stars. No positive reviews, installs or reciprocal ratings are required."
-      ],
-      [
-        "Make beta testing useful",
-        "Check installation, permissions, sign-in, navigation and core features. Document reproducible bugs with steps, expected and actual results, device and Android version. The bot helps coordinate agreements and reports; it does not verify Play installations or guarantee production approval."
+        "Organize closed testing and production feedback",
+        "Publish an app with its Google Play links, description and category. Choose 1–50 testers and 1–20 days. Accept invitations, join the actual test and use the calendar and daily notes to record progress. Report reproducible bugs, device model and Android version."
       ]
     ],
     "faq": [
       [
-        "Is TestSwap free?",
-        "The bot is free to use. Voluntary donations support hosting and other PROMETEI projects."
+        "Is testing free?",
+        "Yes. Registration and organizing tests cost nothing. Participation is voluntary. No paid installs, required ratings or guaranteed Google Play approval."
       ],
       [
         "Can I find 12 testers for Google Play?",
         "TestSwap helps you meet testing partners; the number and duration of testers depend on participation and Google Play requirements for your account. Check Play Console for your current requirements."
-      ],
-      [
-        "Does TestSwap publish Google Play reviews?",
-        "No. Its private ratings and feedback go to the developer. Public store reviews are independent and optional."
       ]
     ],
-    "cta": "Open TestSwap in Telegram",
+    "cta": "Open free TestSwap",
     "home": "Home",
     "portfolio": "Developer portfolio",
-    "heading": "Find real testers. Build better apps.",
+    "heading": "Free Android app testing — find beta testers with TestSwap",
     "faqTitle": "Frequently asked questions",
-    "steps": "Getting started"
+    "steps": "Getting started",
+    "credit": "Original editorial content by PROMETEI"
   },
   "ru": {
-    "label": "Найти тестировщиков Android",
-    "title": "TestSwap — поиск тестировщиков Android для Google Play",
-    "desc": "Найдите тестировщиков для закрытого тестирования Google Play: анкеты приложений, взаимные тесты и приватные отзывы в Telegram-боте TestSwap.",
-    "intro": "Ищете тестировщиков для нового Android-приложения или игры? TestSwap — Telegram-бот для независимых разработчиков и любителей новых приложений. Листайте анкеты по одной, находите партнёров и организуйте реальное тестирование прямо в Telegram.",
+    "label": "Открыть бесплатный TestSwap",
+    "title": "Бесплатное тестирование Android-приложений — TestSwap",
+    "desc": "Найдите тестировщиков Android бесплатно: закрытые тесты Google Play, календарь, приглашения и связь в PROMETEI.",
+    "intro": "TestSwap — наша независимая веб-платформа для разработчиков и тестировщиков Android. Регистрация и организация тестирования абсолютно бесплатны, донаты добровольны. Находите партнёров и получайте полезную обратную связь.",
     "sections": [
       [
-        "Как найти тестировщиков для закрытого тестирования Google Play",
-        "Откройте бота, выберите русский или английский, добавьте приложение с описанием, ссылками и сроком теста. Откройте фильтр Closed Testing, выберите интересную анкету и предложите взаимное тестирование. Партнёр может принять или отклонить запрос. Следуйте инструкциям разработчика по вступлению в тест и проверяйте приложение на своём устройстве."
+        "Регистрация через PROMETEI",
+        "Установите или обновите PROMETEI через Google Play, откройте TestSwap и подтвердите код в мессенджере. На компьютере можно отсканировать QR-код. Аккаунт и подписанный контакт сохраняются автоматически; публикация адреса добровольна."
       ],
       [
-        "Каталог опубликованных Android-приложений",
-        "В разделе Production можно познакомиться с релизами, открыть страницу Google Play и добровольно пригласить разработчика попробовать ваш проект. Оставляйте приватные отзывы и честные оценки от 1 до 5 звёзд. Положительные оценки, установки и встречные отзывы не обязательны."
-      ],
-      [
-        "Как сделать бета-тестирование полезным",
-        "Проверьте установку, разрешения, вход, навигацию и основные функции. Для ошибки укажите шаги воспроизведения, ожидаемый и фактический результат, модель телефона и версию Android. Бот помогает согласовывать тесты и отчёты, но не проверяет установки в Google Play и не гарантирует допуск к публикации."
+        "Закрытые тесты и проверка релизов",
+        "Добавьте описание, категорию и ссылки Google Play. Выберите от 1 до 50 тестировщиков и от 1 до 20 дней. Принимайте приглашения, вступайте в реальные тесты, ведите календарь и дневные отчёты. Указывайте модель устройства, версию Android и шаги воспроизведения ошибок."
       ]
     ],
     "faq": [
       [
-        "TestSwap бесплатный?",
-        "Да. Добровольные донаты помогают оплачивать сервер и развивать другие проекты PROMETEI."
+        "Тестирование бесплатное?",
+        "Да. Регистрация и организация тестов бесплатны. Участие добровольное, без платных установок, обязательных оценок и гарантии допуска Google Play."
       ],
       [
         "Можно ли найти 12 тестировщиков для Google Play?",
         "Бот помогает найти партнёров. Количество и длительность тестов зависят от участников и требований к вашему аккаунту. Актуальные условия смотрите в Play Console."
-      ],
-      [
-        "Бот публикует отзывы в Google Play?",
-        "Нет. Приватные оценки и отзывы получает разработчик. Публичные отзывы в магазине независимы и добровольны."
       ]
     ],
-    "cta": "Открыть TestSwap в Telegram",
+    "cta": "Открыть бесплатный TestSwap",
     "home": "Главная",
     "portfolio": "Портфолио разработчика",
-    "heading": "Реальные тестировщики. Лучшие приложения.",
+    "heading": "Бесплатное тестирование Android-приложений — TestSwap",
     "faqTitle": "Частые вопросы",
-    "steps": "Как начать"
+    "steps": "Как начать",
+    "credit": "Авторский материал команды PROMETEI"
   },
   "uk": {
-    "label": "Знайти тестувальників Android",
-    "title": "TestSwap — пошук тестувальників Android для Google Play",
-    "desc": "Знайдіть тестувальників для закритого тестування Google Play: анкети застосунків, взаємні тести та приватні відгуки в Telegram.",
-    "intro": "Шукаєте тестувальників для нового Android-застосунку чи гри? TestSwap — Telegram-бот для незалежних розробників і людей, які люблять випробовувати нові програми. Гортайте анкети, знаходьте партнерів та організовуйте реальне тестування.",
+    "label": "Відкрити безкоштовний TestSwap",
+    "title": "Безкоштовне тестування Android-застосунків — TestSwap",
+    "desc": "Знайдіть тестувальників Android безкоштовно: закриті тести Google Play, календар та зв’язок у PROMETEI.",
+    "intro": "TestSwap — наша незалежна вебплатформа для розробників і тестувальників Android. Реєстрація й організація тестів цілком безкоштовні; донати добровільні.",
     "sections": [
       [
-        "Як знайти тестувальників для закритого тестування Google Play",
-        "Відкрийте бота, оберіть англійську або російську мову, додайте застосунок з описом, посиланнями та бажаним строком. У фільтрі Closed Testing оберіть анкету та запропонуйте взаємне тестування. Партнер може прийняти або відхилити запит. Дотримуйтеся інструкцій розробника щодо участі в тесті."
+        "Реєстрація через PROMETEI",
+        "Встановіть або оновіть PROMETEI через Google Play, відкрийте TestSwap та підтвердьте код у месенджері. На комп’ютері відскануйте QR-код. Обліковий запис і підписаний контакт зберігаються автоматично; публікація адреси добровільна."
       ],
       [
-        "Каталог опублікованих застосунків",
-        "У розділі Production переглядайте релізи, відкривайте їх у Google Play та добровільно запрошуйте розробника спробувати ваш застосунок. Залишайте приватний відгук і чесну оцінку від 1 до 5 зірок. Позитивні оцінки, встановлення та взаємні відгуки не є обов’язковими."
-      ],
-      [
-        "Корисне бета-тестування",
-        "Перевірте встановлення, дозволи, вхід, навігацію та основні функції. Опишіть кроки відтворення помилки, очікуваний і фактичний результат, модель телефона й версію Android. Бот допомагає координувати тести, але не перевіряє встановлення в Google Play і не гарантує публікацію."
+        "Закриті тести та перевірка релізів",
+        "Додайте опис, категорію та посилання Google Play. Оберіть 1–50 тестувальників і 1–20 днів. Приймайте запрошення, долучайтеся до справжніх тестів і ведіть календар та щоденні звіти з описом помилок."
       ]
     ],
     "faq": [
       [
-        "Чи безкоштовний TestSwap?",
-        "Так. Добровільні донати допомагають оплачувати сервер та підтримувати інші проєкти PROMETEI."
+        "Тестування безкоштовне?",
+        "Так. Реєстрація та організація тестів безкоштовні. Участь добровільна, без платних встановлень, обов’язкових оцінок чи гарантії схвалення Google Play."
       ],
       [
         "Чи можна знайти 12 тестувальників?",
         "Бот допомагає шукати партнерів. Кількість і тривалість тестів залежать від участі людей та вимог до вашого акаунта. Перевірте Play Console."
-      ],
-      [
-        "Чи публікує бот відгуки в Google Play?",
-        "Ні. Приватні оцінки отримує розробник. Публічні відгуки в магазині незалежні й добровільні."
       ]
     ],
-    "cta": "Відкрити TestSwap у Telegram",
+    "cta": "Відкрити безкоштовний TestSwap",
     "home": "Головна",
     "portfolio": "Портфоліо розробника",
-    "heading": "Реальні тестувальники. Кращі застосунки.",
+    "heading": "Безкоштовне тестування Android-застосунків — TestSwap",
     "faqTitle": "Поширені запитання",
-    "steps": "Як почати"
+    "steps": "Як почати",
+    "credit": "Авторський матеріал команди PROMETEI"
   },
   "de": {
-    "label": "Android-Tester finden",
-    "title": "TestSwap — Android-Tester für Google Play finden",
-    "desc": "Finde Beta-Tester für geschlossene Google-Play-Tests: App-Karten, gegenseitige Tests und privates Feedback im Telegram-Bot TestSwap.",
-    "intro": "Du suchst Tester für deine Android-App oder dein Spiel? TestSwap ist ein Telegram-Bot für unabhängige Entwickler und Menschen, die neue Apps ausprobieren möchten. Entdecke App-Karten einzeln, finde Testpartner und organisiere echte Tests direkt in Telegram.",
+    "label": "Kostenloses TestSwap öffnen",
+    "title": "Kostenlose Android-App-Tests — Beta-Tester finden mit TestSwap",
+    "desc": "Kostenlos Android-Tester finden, geschlossene Google-Play-Tests organisieren und Feedback über PROMETEI austauschen.",
+    "intro": "TestSwap ist unsere unabhängige Webplattform für Android-Entwickler und Tester. Registrierung und Testorganisation sind kostenlos; Spenden sind freiwillig.",
     "sections": [
       [
-        "Tester für geschlossene Google-Play-Tests finden",
-        "Starte den Bot, wähle Englisch oder Russisch und füge deine App mit Beschreibung, Testlinks und gewünschter Dauer hinzu. Öffne Closed Testing, wähle eine Karte und schlage einen gegenseitigen Test vor. Dein Partner kann annehmen oder ablehnen. Folge den Teilnahmehinweisen des Entwicklers und teste auf deinem Gerät."
+        "Anmeldung mit PROMETEI",
+        "Installiere oder aktualisiere PROMETEI über Google Play. Öffne TestSwap und bestätige den Code im Messenger oder scanne am Computer den QR-Code. Konto und signierter Kontakt werden gespeichert; die Veröffentlichung ist freiwillig."
       ],
       [
-        "Veröffentlichte Android-Apps entdecken",
-        "Unter Production findest du öffentliche Apps und ihre Google-Play-Seiten. Lade Entwickler freiwillig ein, deine App auszuprobieren. Gib privates Feedback und eine ehrliche Bewertung mit 1 bis 5 Sternen. Installationen, positive Bewertungen und Gegenleistungen sind nicht erforderlich."
-      ],
-      [
-        "Beta-Tests mit Mehrwert",
-        "Prüfe Installation, Berechtigungen, Anmeldung, Navigation und Kernfunktionen. Beschreibe Fehler mit Reproduktionsschritten, erwartetem und tatsächlichem Ergebnis, Gerätemodell und Android-Version. Der Bot koordiniert Tests, überprüft aber keine Play-Installationen und garantiert keine Produktionsfreigabe."
+        "Geschlossene Tests und veröffentlichte Apps",
+        "Erstelle eine App-Karte mit Beschreibung, Kategorie und Google-Play-Links. Wähle 1–50 Tester und 1–20 Tage. Nimm Einladungen an, teste die App tatsächlich und dokumentiere Fehler im Kalender und in Tagesnotizen."
       ]
     ],
     "faq": [
       [
         "Ist TestSwap kostenlos?",
-        "Ja. Freiwillige Spenden unterstützen Hosting und weitere PROMETEI-Projekte."
+        "Ja. Registrierung und Testorganisation sind kostenlos. Teilnahme ist freiwillig, ohne bezahlte Installationen, Pflichtbewertungen oder Garantie einer Google-Play-Freigabe."
       ],
       [
         "Kann ich zwölf Tester für Google Play finden?",
         "TestSwap hilft bei der Partnersuche. Anzahl und Dauer hängen von der Teilnahme und den Anforderungen deines Kontos ab. Prüfe die Play Console."
-      ],
-      [
-        "Veröffentlicht der Bot Rezensionen im Play Store?",
-        "Nein. Privates Feedback geht an den Entwickler. Öffentliche Rezensionen bleiben unabhängig und freiwillig."
       ]
     ],
-    "cta": "TestSwap in Telegram öffnen",
+    "cta": "Kostenloses TestSwap öffnen",
     "home": "Startseite",
     "portfolio": "Entwicklerportfolio",
-    "heading": "Echte Tester. Bessere Apps.",
+    "heading": "Kostenlose Android-App-Tests — Beta-Tester finden mit TestSwap",
     "faqTitle": "Häufige Fragen",
-    "steps": "So funktioniert es"
+    "steps": "So funktioniert es",
+    "credit": "Originalbeitrag des PROMETEI-Teams"
   },
   "es": {
-    "label": "Encontrar testers de Android",
-    "title": "TestSwap — encuentra testers de Android para Google Play",
-    "desc": "Encuentra beta testers para pruebas cerradas de Google Play, explora fichas de apps, acuerda pruebas mutuas y recibe comentarios privados en Telegram.",
-    "intro": "¿Buscas testers para tu nueva aplicación o juego de Android? TestSwap es un bot de Telegram para desarrolladores independientes y personas que disfrutan probando aplicaciones. Explora fichas una a una, encuentra compañeros y organiza pruebas reales.",
+    "label": "Abrir TestSwap gratis",
+    "title": "Pruebas gratuitas de aplicaciones Android — TestSwap",
+    "desc": "Encuentra testers Android gratis, organiza pruebas cerradas de Google Play y comparte comentarios con PROMETEI.",
+    "intro": "TestSwap es nuestra plataforma web independiente para desarrolladores y testers Android. Registrarse y organizar pruebas es totalmente gratis; las donaciones son voluntarias.",
     "sections": [
       [
-        "Cómo encontrar testers para pruebas cerradas de Google Play",
-        "Abre el bot, elige inglés o ruso y añade tu app con descripción, enlaces de prueba y duración. En Closed Testing, selecciona una ficha y propón una prueba mutua. La otra persona puede aceptar o rechazar. Sigue las instrucciones del desarrollador para participar y prueba en tu dispositivo."
+        "Registro con PROMETEI",
+        "Instala o actualiza PROMETEI desde Google Play. Abre TestSwap y confirma el código en el mensajero, o escanea el QR desde el ordenador. Tu cuenta y contacto firmado se guardan automáticamente; compartir la dirección es opcional."
       ],
       [
-        "Descubre aplicaciones publicadas",
-        "En Production puedes explorar aplicaciones públicas, abrir sus fichas de Google Play e invitar voluntariamente a un desarrollador a probar tu lanzamiento. Comparte comentarios privados y una valoración honesta de 1 a 5 estrellas. No se exigen instalaciones, reseñas positivas ni reciprocidad."
-      ],
-      [
-        "Cómo aportar valor durante una beta",
-        "Comprueba instalación, permisos, inicio de sesión, navegación y funciones principales. Documenta los fallos con pasos, resultado esperado y real, modelo del móvil y versión de Android. El bot coordina pruebas, pero no verifica instalaciones en Google Play ni garantiza la aprobación para producción."
+        "Pruebas cerradas y apps publicadas",
+        "Publica una ficha con descripción, categoría y enlaces de Google Play. Elige de 1 a 50 testers y de 1 a 20 días. Acepta invitaciones, realiza pruebas reales y registra avances e incidencias en el calendario y las notas diarias."
       ]
     ],
     "faq": [
       [
-        "¿TestSwap es gratis?",
-        "Sí. Las donaciones voluntarias ayudan a financiar el servidor y otros proyectos PROMETEI."
+        "¿Es gratis TestSwap?",
+        "Sí. El registro y la organización de pruebas son gratuitos. Participación voluntaria, sin instalaciones pagadas, valoraciones obligatorias ni garantía de aprobación de Google Play."
       ],
       [
         "¿Puedo encontrar 12 testers para Google Play?",
         "El bot facilita encontrar colaboradores. El número y la duración dependen de la participación y los requisitos de tu cuenta. Consulta Play Console."
-      ],
-      [
-        "¿Publica reseñas en Google Play?",
-        "No. Las valoraciones privadas se envían al desarrollador. Las reseñas públicas son independientes y voluntarias."
       ]
     ],
-    "cta": "Abrir TestSwap en Telegram",
+    "cta": "Abrir TestSwap gratis",
     "home": "Inicio",
     "portfolio": "Portafolio del desarrollador",
-    "heading": "Testers reales. Mejores aplicaciones.",
+    "heading": "Pruebas gratuitas de aplicaciones Android — TestSwap",
     "faqTitle": "Preguntas frecuentes",
-    "steps": "Primeros pasos"
+    "steps": "Primeros pasos",
+    "credit": "Contenido original del equipo PROMETEI"
   },
   "zh": {
-    "label": "寻找 Android 测试人员",
-    "title": "TestSwap — 寻找 Google Play Android 封闭测试人员",
-    "desc": "通过 Telegram 机器人 TestSwap 寻找 Android 应用测试人员，浏览应用卡片，协调互测并收集私密反馈。",
-    "intro": "正在为新的 Android 应用或游戏寻找测试人员？TestSwap 是面向独立开发者和应用体验者的 Telegram 机器人。逐张浏览应用卡片，寻找测试伙伴，并在 Telegram 中组织真实的测试。",
+    "label": "免费打开 TestSwap",
+    "title": "免费 Android 应用测试 — TestSwap 招募测试者",
+    "desc": "免费寻找 Android 测试者，组织 Google Play 封闭测试，并通过 PROMETEI 交流真实反馈。",
+    "intro": "TestSwap 是我们为 Android 开发者和测试者打造的独立网站。注册和组织测试完全免费，捐赠自愿。",
     "sections": [
       [
-        "如何寻找 Google Play 封闭测试人员",
-        "打开机器人，选择英语或俄语，添加应用说明、测试链接和计划测试时长。在 Closed Testing 分类中选择应用并提出互测请求。对方可以接受或拒绝。按照开发者提供的 Google Play 参与步骤，在自己的设备上实际测试。"
+        "使用 PROMETEI 注册",
+        "通过 Google Play 安装或更新 PROMETEI，打开 TestSwap，在应用中核对验证码并确认；电脑端可以扫描二维码。账户和签名验证的联系地址自动保存，是否公开由你决定。"
       ],
       [
-        "发现已发布的 Android 应用",
-        "在 Production 分类中浏览已公开的应用，打开 Google Play 页面，并自愿邀请开发者体验自己的应用。可以提供私密反馈及 1 至 5 星的真实评分。不要求安装、好评或互相评分。"
-      ],
-      [
-        "让 Beta 测试更有价值",
-        "检查安装、权限、登录、导航和核心功能。反馈错误时说明复现步骤、预期与实际结果、设备型号和 Android 版本。机器人帮助协调测试和报告，但不验证 Google Play 安装，也不保证通过正式发布审核。"
+        "组织封闭测试和正式版测试",
+        "发布应用介绍、类别及 Google Play 链接，选择 1–50 名测试者和 1–20 天。接受邀请后实际测试，并使用日历和每日记录报告问题。"
       ]
     ],
     "faq": [
       [
         "TestSwap 免费吗？",
-        "是的。自愿捐助用于服务器费用及其他 PROMETEI 项目。"
+        "是的。注册和组织测试免费，参与自愿。不要求付费安装、强制评分，也不保证 Google Play 审核通过。"
       ],
       [
         "能找到 12 名 Google Play 测试人员吗？",
         "机器人帮助寻找测试伙伴。人数和持续时间取决于参与情况及账号要求，请查看 Play Console 的最新条件。"
-      ],
-      [
-        "会自动发布 Google Play 评论吗？",
-        "不会。私密评分和反馈仅提供给开发者；商店公开评论独立且自愿。"
       ]
     ],
-    "cta": "在 Telegram 中打开 TestSwap",
+    "cta": "免费打开 TestSwap",
     "home": "首页",
     "portfolio": "开发者作品集",
-    "heading": "真实测试，打造更好的应用。",
+    "heading": "免费 Android 应用测试 — TestSwap 招募测试者",
     "faqTitle": "常见问题",
-    "steps": "开始使用"
+    "steps": "开始使用",
+    "credit": "PROMETEI 团队原创内容"
   },
   "ja": {
-    "label": "Android テスターを探す",
-    "title": "TestSwap — Google Play の Android テスターを探す",
-    "desc": "Telegram ボット TestSwap で Android アプリのクローズドテスト参加者を探し、相互テストを調整し、非公開のフィードバックを集めましょう。",
-    "intro": "新しい Android アプリやゲームのテスターを探していますか？ TestSwap は個人開発者と新しいアプリを試したい人のための Telegram ボットです。アプリのカードを一枚ずつ閲覧し、テスト仲間を見つけて実際のテストを調整できます。",
+    "label": "無料の TestSwap を開く",
+    "title": "無料 Android アプリテスト — TestSwap でテスターを探す",
+    "desc": "Android テスターを無料で探し、Google Play のクローズドテストを管理し、PROMETEI でフィードバックを共有。",
+    "intro": "TestSwap は Android 開発者とテスター向けの独立したウェブサービスです。登録とテスト管理は完全無料で、寄付は任意です。",
     "sections": [
       [
-        "Google Play のクローズドテスト参加者を探す",
-        "ボットを開き、英語またはロシア語を選択し、アプリの説明・テスト用リンク・希望期間を登録します。Closed Testing でカードを選び、相互テストを提案してください。相手は承諾または拒否できます。開発者の参加手順に従い、自分の端末で実際にテストしましょう。"
+        "PROMETEI で登録",
+        "Google Play から PROMETEI をインストールまたは更新し、TestSwap を開いてコードを確認します。PC では QR コードを利用できます。アカウントと署名済み連絡先は自動保存され、公開は任意です。"
       ],
       [
-        "公開済み Android アプリを発見する",
-        "Production では公開済みアプリを閲覧し、Google Play のページを開いたり、自分のアプリを試すよう任意で招待したりできます。非公開の感想と 1〜5 星の率直な評価を送れます。インストール、高評価、見返りは必須ではありません。"
-      ],
-      [
-        "役立つベータテストの進め方",
-        "インストール、権限、ログイン、画面遷移、主要機能を確認します。不具合は再現手順、期待結果と実際の結果、端末と Android バージョンを記録しましょう。ボットはテストを調整しますが、Google Play のインストールを検証せず、製品版への承認も保証しません。"
+        "クローズドテストと公開アプリの検証",
+        "アプリの説明、カテゴリ、Google Play リンクを登録し、1〜50 人のテスターと 1〜20 日間を設定します。招待を承認して実際にテストし、カレンダーと毎日の記録に不具合を残します。"
       ]
     ],
     "faq": [
       [
         "TestSwap は無料ですか？",
-        "はい。任意の寄付はサーバー費用と他の PROMETEI プロジェクトに役立ちます。"
+        "はい。登録とテスト管理は無料で、参加は任意です。有料インストール、評価の強制、Google Play の承認保証はありません。"
       ],
       [
         "Google Play のテスターを12人見つけられますか？",
         "テスト仲間を探す手段を提供します。人数や期間は参加状況とアカウント要件によります。Play Console で最新条件を確認してください。"
-      ],
-      [
-        "Google Play にレビューを投稿しますか？",
-        "いいえ。非公開の評価は開発者に届きます。ストアの公開レビューは独立した任意のものです。"
       ]
     ],
-    "cta": "Telegram で TestSwap を開く",
+    "cta": "無料の TestSwap を開く",
     "home": "ホーム",
     "portfolio": "開発者ポートフォリオ",
-    "heading": "本物のテストで、より良いアプリへ。",
+    "heading": "無料 Android アプリテスト — TestSwap でテスターを探す",
     "faqTitle": "よくある質問",
-    "steps": "使い方"
+    "steps": "使い方",
+    "credit": "PROMETEI チームのオリジナル記事"
   }
 };
 const languages={en:'English',uk:'Українська',ru:'Русский',de:'Deutsch',es:'Español',zh:'中文',ja:'日本語'};
@@ -288,7 +239,7 @@ const bot='https://t.me/Test_android_test_bot';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const route=l=>(l==='en'?'':l+'/')+'testswap/';
 const webPreviewLabels={en:'Open TestSwap',ru:'Открыть TestSwap',uk:'Відкрити TestSwap',de:'TestSwap öffnen',es:'Abrir TestSwap',zh:'打开 TestSwap',ja:'TestSwap を開く'};
-const webPreviewLink=l=>'<a class="btn" style="margin-left:12px" href="/testswap-web/index.html?lang='+(['en','ru','es'].includes(l)?l:'en')+'">'+esc(webPreviewLabels[l])+' ↗</a>';
+const webPreviewLink=l=>'<a class="btn" href="https://prometei-id-pilot.onrender.com/pilot?lang='+(['en','ru','es'].includes(l)?l:'en')+'">'+esc(webPreviewLabels[l])+' ↗</a>';
 const fontLinks=l=>'<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Manrope:wght@500;600;700;800'+(l==='zh'?'&amp;family=Noto+Sans+SC:wght@400;500;600;700':l==='ja'?'&amp;family=Noto+Sans+JP:wght@400;500;600;700':'')+'&amp;display=swap">';
 const css=`*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:radial-gradient(ellipse at 12% 0,#182d4d,transparent 55%),#080d1b;color:#f0f6ff;font:16px/1.7 system-ui,sans-serif}a{color:#72eaff;text-underline-offset:4px}a:focus-visible{outline:3px solid #72eaff;outline-offset:4px}.wrap{width:min(1040px,calc(100% - 36px));margin:auto}header{padding:20px 0;border-bottom:1px solid #32415c;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}.brand{font-weight:800;letter-spacing:.12em;text-decoration:none;color:#fff}.langs{display:flex;flex-wrap:wrap;gap:8px 16px;padding:18px 0}.langs a[aria-current]{font-weight:800;color:white}.hero{padding:46px 0 28px;display:grid;grid-template-columns:minmax(0,1fr) 200px;align-items:center;gap:30px}.tag{font-size:.8rem;font-weight:750;letter-spacing:.1em;color:#72eaff}h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.13;margin:12px 0;letter-spacing:-.035em}h2{font-size:clamp(1.35rem,3vw,1.9rem);line-height:1.25}p{color:#c5d3e6}.lead{font-size:1.13rem}.btn{display:inline-block;padding:12px 20px;border-radius:10px;background:#72eaff;color:#071322;text-decoration:none;font-weight:800;margin:12px 0}.mark{aspect-ratio:1;display:grid;place-content:center;border-radius:36px;background:linear-gradient(145deg,#153f67,#2c1955);border:2px solid #72eaff;color:#fff;font-size:64px;font-weight:850;box-shadow:0 15px 60px #080d1b}.mark small{display:block;color:#72eaff;font-size:18px;letter-spacing:.14em;text-align:center}.panel{background:#111b30;border:1px solid #31415c;border-radius:16px;padding:24px;margin:16px 0}.faq{margin:35px 0}details{border-top:1px solid #31415c;padding:14px 0}summary{font-weight:700;cursor:pointer}footer{padding:26px 0 44px;border-top:1px solid #31415c;color:#c5d3e6}@media(max-width:640px){.hero{grid-template-columns:1fr;padding-top:24px}.mark{max-width:140px;grid-row:1;font-size:44px}.panel{padding:18px}}
 /* TESTSWAP TYPOGRAPHY 2026-12-11 */
@@ -325,13 +276,13 @@ export function generateTestSwap(output,base){
  for(const l of langs){
   const d=content[l], canonical=base+route(l);
   const alt=langs.map(k=>'<link rel="alternate" hreflang="'+codes[k]+'" href="'+esc(base+route(k))+'">').join('')+'<link rel="alternate" hreflang="x-default" href="'+esc(base+route('en'))+'">';
-  const schema={'@context':'https://schema.org','@type':'Article',headline:d.title,description:d.desc,inLanguage:codes[l],datePublished:'2026-12-11',dateModified:'2026-12-11',mainEntityOfPage:canonical,author:{'@type':'Organization',name:'PROMETEI',url:base},publisher:{'@type':'Organization',name:'PROMETEI',url:base},about:{'@type':'SoftwareApplication',name:'TestSwap',applicationCategory:'DeveloperApplication',operatingSystem:'Telegram',url:bot}};
-  const html='<!doctype html><html lang="'+codes[l]+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(d.title)+' | PROMETEI</title><meta name="description" content="'+esc(d.desc)+'"><meta name="robots" content="index,follow"><link rel="canonical" href="'+esc(canonical)+'">'+alt+'<meta property="og:type" content="article"><meta property="og:site_name" content="PROMETEI"><meta property="og:title" content="'+esc(d.title)+'"><meta property="og:description" content="'+esc(d.desc)+'"><meta property="og:url" content="'+esc(canonical)+'"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(d.title)+'"><meta name="twitter:description" content="'+esc(d.desc)+'"><script type="application/ld+json">'+JSON.stringify(schema).replace(/</g,'\\u003c')+'</script>'+fontLinks(l)+'<style>'+css+'</style></head><body><header class="wrap"><a class="brand" href="/'+(l==='en'?'':l+'/')+'">✦ PROMETEI</a><a href="/portfolio">'+esc(d.portfolio)+'</a></header><main class="wrap"><nav class="langs" aria-label="Languages">'+langs.map(k=>'<a lang="'+codes[k]+'" hreflang="'+codes[k]+'" href="/'+route(k)+'"'+(l===k?' aria-current="page"':'')+'>'+languages[k]+'</a>').join('')+'</nav><article><section class="hero"><div><span class="tag">PROMETEI / TESTSWAP · 11.12.2026</span><h1>'+esc(d.title)+'</h1><p class="lead">'+esc(d.intro)+'</p><a class="btn" href="'+bot+'">'+esc(d.cta)+' ↗</a>'+webPreviewLink(l)+'<p>@Test_android_test_bot</p></div><div class="mark" aria-hidden="true">↔ TS<small>TESTSWAP</small></div></section><h2>'+esc(d.heading)+'</h2>'+d.sections.map(([h,p])=>'<section class="panel"><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p></section>').join('')+'<section class="faq"><h2>'+esc(d.faqTitle)+'</h2>'+d.faq.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</section><a class="btn" href="'+bot+'">'+esc(d.cta)+' ↗</a></article></main><footer class="wrap">© 2026 PROMETEI · <a href="/'+(l==='en'?'':l+'/')+'">'+esc(d.home)+'</a> · <a href="/portfolio">'+esc(d.portfolio)+'</a></footer></body></html>';
+  const schema={'@context':'https://schema.org','@type':'Article',headline:d.title,description:d.desc,inLanguage:codes[l],datePublished:'2026-12-11',dateModified:'2026-12-11',mainEntityOfPage:canonical,author:{'@type':'Organization',name:'PROMETEI',url:base},publisher:{'@type':'Organization',name:'PROMETEI',url:base},about:{'@type':'SoftwareApplication',name:'TestSwap',applicationCategory:'DeveloperApplication',operatingSystem:'Web browser',url:'https://prometei-id-pilot.onrender.com/pilot',offers:{'@type':'Offer',price:'0',priceCurrency:'USD'}}};
+  const html='<!doctype html><html lang="'+codes[l]+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(d.title)+' | PROMETEI</title><meta name="description" content="'+esc(d.desc)+'"><meta name="robots" content="index,follow"><link rel="canonical" href="'+esc(canonical)+'">'+alt+'<meta property="og:type" content="article"><meta property="og:site_name" content="PROMETEI"><meta property="og:title" content="'+esc(d.title)+'"><meta property="og:description" content="'+esc(d.desc)+'"><meta property="og:url" content="'+esc(canonical)+'"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="'+esc(d.title)+'"><meta name="twitter:description" content="'+esc(d.desc)+'"><script type="application/ld+json">'+JSON.stringify(schema).replace(/</g,'\\u003c')+'</script>'+fontLinks(l)+'<style>'+css+'</style></head><body><header class="wrap"><a class="brand" href="/'+(l==='en'?'':l+'/')+'">✦ PROMETEI</a><a href="/portfolio">'+esc(d.portfolio)+'</a></header><main class="wrap"><nav class="langs" aria-label="Languages">'+langs.map(k=>'<a lang="'+codes[k]+'" hreflang="'+codes[k]+'" href="/'+route(k)+'"'+(l===k?' aria-current="page"':'')+'>'+languages[k]+'</a>').join('')+'</nav><article><section class="hero"><div><span class="tag">PROMETEI / TESTSWAP · 11.12.2026</span><h1>'+esc(d.title)+'</h1><p class="lead">'+esc(d.intro)+'</p><a class="btn" href="https://prometei-id-pilot.onrender.com/pilot?lang='+(['en','ru','es'].includes(l)?l:'en')+'">'+esc(d.cta)+' ↗</a>'+'<p>'+esc(d.credit)+'</p></div><div class="mark" aria-hidden="true">↔ TS<small>TESTSWAP</small></div></section><h2>'+esc(d.heading)+'</h2>'+d.sections.map(([h,p])=>'<section class="panel"><h2>'+esc(h)+'</h2><p>'+esc(p)+'</p></section>').join('')+'<section class="faq"><h2>'+esc(d.faqTitle)+'</h2>'+d.faq.map(([q,a])=>'<details><summary>'+esc(q)+'</summary><p>'+esc(a)+'</p></details>').join('')+'</section><a class="btn" href="https://prometei-id-pilot.onrender.com/pilot?lang='+(['en','ru','es'].includes(l)?l:'en')+'">'+esc(d.cta)+' ↗</a></article></main><footer class="wrap">© 2026 PROMETEI · '+esc(d.credit)+' · <a href="/'+(l==='en'?'':l+'/')+'">'+esc(d.home)+'</a> · <a href="/portfolio">'+esc(d.portfolio)+'</a></footer></body></html>';
   const dir=path.join(output,route(l));fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'index.html'),html,'utf8');
   const homepage=path.join(output,l==='en'?'index.html':l+'/index.html');
   const banner='<section class="container" aria-label="TestSwap" style="padding:24px 0"><h2>TestSwap — '+esc(d.label)+'</h2><p>'+esc(d.desc)+'</p><a class="button button-primary" href="/'+route(l)+'">'+esc(d.label)+' ↗</a>'+webPreviewLink(l)+'</section>';
   let h=fs.readFileSync(homepage,'utf8');if(!h.includes('href="/'+route(l)+'"')){if(!/<\/main>/i.test(h))throw Error('Missing homepage main '+l);h=h.replace(/<\/main>/i,banner+'</main>');fs.writeFileSync(homepage,h);}
  }
- const portfolio=path.join(output,'portfolio.html');let p=fs.readFileSync(portfolio,'utf8');if(!p.includes('href="/testswap/"')){p=p.replace(/<\/main>/i,'<section class="container" id="case-testswap"><h2>TestSwap — Android testing community</h2><p>Telegram bot for finding test partners, discovering released apps and collecting private feedback.</p><a class="button button-primary" href="/testswap/">Explore TestSwap ↗</a><p>'+langs.map(l=>'<a href="/'+route(l)+'" hreflang="'+codes[l]+'">'+languages[l]+'</a>').join(' · ')+'</p></section></main>');fs.writeFileSync(portfolio,p);}
+ const portfolio=path.join(output,'portfolio.html');let p=fs.readFileSync(portfolio,'utf8');if(!p.includes('href="/testswap/"')){p=p.replace(/<\/main>/i,'<section class="container" id="case-testswap"><h2>TestSwap — Android testing community</h2><p>Free web platform for Android testing partners, app discovery and genuine private feedback.</p><a class="button button-primary" href="/testswap/">Explore TestSwap ↗</a><p>'+langs.map(l=>'<a href="/'+route(l)+'" hreflang="'+codes[l]+'">'+languages[l]+'</a>').join(' · ')+'</p></section></main>');fs.writeFileSync(portfolio,p);}
  return urls;
 }
