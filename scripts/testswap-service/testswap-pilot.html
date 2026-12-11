@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TestSwap · PROMETEI ID pilot</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#0d1422;color:#f2f5ff}
+body{max-width:720px;margin:32px auto;padding:0 18px}
+section{border:1px solid #465573;border-radius:16px;background:#172233;padding:20px;margin:16px 0}
+button,input,textarea,select{font:inherit;color:inherit;background:#0d1422;border:1px solid #647394;border-radius:8px;padding:9px}
+button{cursor:pointer;margin:4px 8px 4px 0}input,textarea,select{box-sizing:border-box;width:100%;display:block;margin:5px 0 12px}
+a{color:#9ee9d9}h2{font-size:1.2rem}article{border-top:1px solid #465573;padding-top:12px;margin-top:12px}
+code{overflow-wrap:anywhere}label{display:block}#status{min-height:1.5em}
+</style>
+<body>
+<a href="https://prometei-web-2.onrender.com/testswap-web/">← TestSwap</a>
+<h1>TestSwap · PROMETEI ID</h1>
+<p id="status" role="status">Checking your session…</p>
+<section id="signin" hidden>
+  <p>Sign in with an approved PROMETEI test device.</p>
+  <a href="/auth/prometei">Sign in with PROMETEI ID</a>
+</section>
+<div id="account" hidden>
+  <section>
+    <h2>Your PROMETEI contact</h2>
+    <p>Copy your public contact code from your messenger profile. Partners can view it after an invitation is accepted.</p>
+    <form id="contact">
+      <label>Public contact code
+        <input id="code" required pattern="0x[0-9A-Fa-f]{64}" maxlength="66" autocomplete="off" spellcheck="false">
+      </label>
+      <button>Save contact</button>
+      <button type="button" id="remove">Remove contact</button>
+    </form>
+    <button id="logout">Sign out</button>
+  </section>
+  <section>
+    <h2>Publish an app for testing</h2>
+    <form id="publish">
+      <label>App name<input name="name" required minlength="2" maxlength="70"></label>
+      <label>Description<textarea name="description" required minlength="10" maxlength="700"></textarea></label>
+      <label>Release type<select name="kind" id="kind"><option value="prod">Production</option><option value="closed">Closed testing</option></select></label>
+      <label>Category<select name="category"><option value="games">Games</option><option value="tools">Tools</option><option value="communication">Communication</option><option value="education">Education</option><option value="other">Other</option></select></label>
+      <label>Language<select name="lang"><option value="en">English</option><option value="ru">Русский</option><option value="es">Español</option></select></label>
+      <label>Google Play listing<input name="play" type="url" required></label>
+      <label id="testing-url" hidden>Closed testing opt-in link<input name="opt" type="url" disabled></label>
+      <button>Publish</button>
+    </form>
+  </section>
+  <section><h2>Apps available for testing</h2><div id="apps"></div></section>
+  <section><h2>Invitations and partner contacts</h2><div id="requests"></div></section>
+</div>
+<script nonce="__PILOT_NONCE__">
+'use strict';
+const el = id => document.getElementById(id);
+const status = message => { el('status').textContent = message; };
+const errors = {
+  prometei_contact_required: 'Save your PROMETEI contact first.',
+  partner_contact_required: 'Your partner needs to save their PROMETEI contact.',
+  duplicate_request: 'An invitation already exists.',
+  invalid_app: 'Check the app details and Google Play links.',
+  app_inactive: 'An app in this invitation is no longer available.',
+  request_limit: 'You have reached today’s invitation limit.'
+};
+async function api(path, method = 'GET', body) {
+  const options = {method};
+  if (body !== undefined) {
+    options.headers = {'Content-Type': 'application/json'};
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(path, options);
+  const result = await response.json();
+  if (!response.ok) throw Object.assign(new Error(errors[result.error] || 'Request failed. Try again.'), {status: response.status});
+  return result;
+}
+function action(control, handler) {
+  return async event => {
+    event.preventDefault();
+    control.disabled = true;
+    try { await handler(); }
+    catch (error) {
+      if (error.status === 401) return showSignIn();
+      status(error.message);
+    }
+    finally { control.disabled = false; }
+  };
+}
+function add(parent, tag, text) {
+  const child = document.createElement(tag);
+  child.textContent = text;
+  parent.append(child);
+  return child;
+}
+function button(parent, label, handler) {
+  const control = add(parent, 'button', label);
+  control.type = 'button';
+  control.onclick = action(control, handler);
+}
+function showSignIn() {
+  el('account').hidden = true;
+  el('signin').hidden = false;
+  status('');
+}
+let me;
+async function refresh() {
+  const [apps, requests] = await Promise.all([api('/api/apps'), api('/api/requests')]);
+  el('apps').replaceChildren();
+  el('requests').replaceChildren();
+  if (!apps.length) add(el('apps'), 'p', 'No apps from other testers yet.');
+  if (!requests.length) add(el('requests'), 'p', 'No invitations yet.');
+  for (const app of apps) {
+    const row = add(el('apps'), 'article', '');
+    add(row, 'h3', app.name);
+    add(row, 'p', app.description);
+    button(row, 'Invite to test', async () => {
+      await api('/api/requests', 'POST', {target_app: app.id});
+      await refresh();
+      status('Invitation sent.');
+    });
+  }
+  for (const request of requests) {
+    const outgoing = request.sender === me.id;
+    const row = add(el('requests'), 'article', '');
+    add(row, 'h3', request.target_name);
+    add(row, 'p', (outgoing ? 'Sent · ' : 'Received · ') + request.status);
+    if (request.status === 'pending') {
+      const respond = async next => {
+        await api('/api/requests/' + encodeURIComponent(request.id) + '/respond', 'POST', {status: next});
+        await refresh();
+        status('Invitation updated.');
+      };
+      if (outgoing) button(row, 'Withdraw', () => respond('withdrawn'));
+      else {
+        button(row, 'Accept', () => respond('accepted'));
+        button(row, 'Decline', () => respond('declined'));
+      }
+    }
+    if (request.status === 'accepted') {
+      const details = add(row, 'p', '');
+      button(row, 'Show partner contact', async () => {
+        const partner = await api('/api/requests/' + encodeURIComponent(request.id) + '/contact');
+        details.replaceChildren();
+        if (!partner.prometei_contact) {
+          details.textContent = 'Your partner has no saved contact.';
+          return;
+        }
+        add(details, 'code', partner.prometei_contact);
+        button(details, 'Copy contact code', async () => {
+          await navigator.clipboard.writeText(partner.prometei_contact);
+          status('Contact code copied. Paste it into PROMETEI.');
+        });
+      });
+    }
+  }
+}
+el('contact').onsubmit = action(el('contact').querySelector('button'), async () => {
+  const result = await api('/api/me/prometei-contact', 'PUT', {code: el('code').value});
+  el('code').value = result.prometei_contact;
+  status('Contact saved to your account.');
+});
+el('remove').onclick = action(el('remove'), async () => {
+  await api('/api/me/prometei-contact', 'DELETE');
+  el('code').value = '';
+  status('Contact removed.');
+});
+el('logout').onclick = action(el('logout'), async () => {
+  await api('/api/logout', 'POST', {});
+  showSignIn();
+});
+function updateReleaseType() {
+  const closed = el('kind').value === 'closed';
+  const input = el('publish').elements.opt;
+  el('testing-url').hidden = !closed;
+  input.disabled = !closed;
+  input.required = closed;
+}
+el('kind').onchange = updateReleaseType;
+el('publish').onsubmit = action(el('publish').querySelector('button'), async () => {
+  await api('/api/apps', 'POST', Object.fromEntries(new FormData(el('publish'))));
+  el('publish').reset();
+  updateReleaseType();
+  status('App published.');
+});
+(async () => {
+  try {
+    me = await api('/api/me');
+    el('code').value = me.prometei_contact || '';
+    await refresh();
+    el('account').hidden = false;
+    status('');
+  } catch (error) {
+    if (error.status === 401) showSignIn();
+    else status(error.message);
+  }
+})();
+</script>
+</body>
+</html>
