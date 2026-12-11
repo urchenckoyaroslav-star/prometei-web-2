@@ -4,7 +4,7 @@
   const API = window.TESTSWAP_API_ORIGIN || location.origin;
   const words = {
     en: {
-      connected: 'Connected to the shared TestSwap workspace. Your changes are saved to the server.', catalogApp: 'Shared app', inviteHelp: 'Send a request to the developer. The invitation is stored in TestSwap and can be accepted or declined.',
+      connected: 'Connected to the shared TestSwap workspace. Your changes are saved to the server.', catalogApp: 'Shared app', myApp: 'My app', appOwner: 'App owner', withdraw: 'Withdraw', inviteHelp: 'Send a request to the developer. The invitation is stored in TestSwap and can be accepted or declined.',
       signIn: 'Sign in to enable shared apps, invitations and testing records.',
       offline: 'TestSwap server is unavailable right now. Your local preview remains on this device.',
       logout: 'Sign out', deleteAccount: 'Delete my account', deleteConfirm: 'Delete your TestSwap account and all associated data? This cannot be undone.',
@@ -16,7 +16,7 @@
       serverError: 'The server could not complete that action.', requestSent: 'Invitation sent.', contactCode: 'Contact code'
     },
     ru: {
-      connected: 'TestSwap подключён к общей базе. Изменения сохраняются на сервере.', catalogApp: 'В общем каталоге', inviteHelp: 'Отправьте разработчику запрос на тестирование. Запрос появится в TestSwap, его можно принять или отклонить.',
+      connected: 'TestSwap подключён к общей базе. Изменения сохраняются на сервере.', catalogApp: 'В общем каталоге', myApp: 'Моё приложение', appOwner: 'Владелец приложения', withdraw: 'Отозвать', inviteHelp: 'Отправьте разработчику запрос на тестирование. Запрос появится в TestSwap, его можно принять или отклонить.',
       signIn: 'Войдите, чтобы использовать общий каталог, приглашения и записи тестов.',
       offline: 'Сервер TestSwap сейчас недоступен. Локальная демоверсия остаётся на этом устройстве.',
       logout: 'Выйти', deleteAccount: 'Удалить аккаунт', deleteConfirm: 'Удалить аккаунт TestSwap и все связанные данные? Это нельзя отменить.',
@@ -28,7 +28,7 @@
       serverError: 'Сервер не смог выполнить действие.', requestSent: 'Приглашение отправлено.', contactCode: 'Код контакта'
     },
     es: {
-      connected: 'TestSwap está conectado al espacio compartido. Los cambios se guardan en el servidor.', catalogApp: 'App compartida', inviteHelp: 'Envía una solicitud al desarrollador. Aparecerá en TestSwap y podrá aceptarla o rechazarla.',
+      connected: 'TestSwap está conectado al espacio compartido. Los cambios se guardan en el servidor.', catalogApp: 'App compartida', myApp: 'Mi app', appOwner: 'Desarrollador', withdraw: 'Retirar', inviteHelp: 'Envía una solicitud al desarrollador. Aparecerá en TestSwap y podrá aceptarla o rechazarla.',
       signIn: 'Inicia sesión para usar el catálogo, las invitaciones y los registros de pruebas compartidos.',
       offline: 'El servidor de TestSwap no está disponible. La vista previa local sigue en este dispositivo.',
       logout: 'Cerrar sesión', deleteAccount: 'Eliminar mi cuenta', deleteConfirm: '¿Eliminar tu cuenta de TestSwap y todos sus datos? No se puede deshacer.',
@@ -181,7 +181,7 @@
     return '<article class="app-card"><div class="apphead"><div class="appicon">' + e(a.name.slice(0, 2).toUpperCase()) +
       '</div><div><h3>' + e(a.name) + '</h3><div class="muted">' + e(t(a.category)) + ' · ' + e(a.lang.toUpperCase()) + '</div>' + who +
       '</div></div><div class="chips"><span class="pill">' + e(t(a.kind)) + '</span><span class="pill">' +
-      e(owned ? t('draft') : say('catalogApp')) + '</span></div><p>' + e(a.description) + '</p><div class="actions">' + play + actions + '</div></article>';
+      e(owned ? say('myApp') : say('catalogApp')) + '</span></div><p>' + e(a.description) + '</p><div class="actions">' + play + actions + '</div></article>';
   }
   const oldExamples = examples;
   const oldCard = card;
@@ -209,6 +209,7 @@
       if (isIncoming && r.status === 'pending') actions =
         button(say('accept'), 'request-respond', 'primary', r.id + '|accepted') +
         button(say('decline'), 'request-respond', 'subtle', r.id + '|declined');
+      if (!isIncoming && r.status === 'pending') actions += button(say('withdraw'), 'request-respond', 'subtle', r.id + '|withdrawn');
       if (r.status === 'accepted') actions += button(say('partner'), 'request-contact', 'subtle', r.id);
       return '<div class="listitem"><div class="rowline"><b>' + e(app) + '</b><span>' + e(partner || '') +
         '</span></div><div class="actions">' + actions + '</div></div>';
@@ -235,7 +236,7 @@
         (canJoin ? button(t('join'), 'test-join', 'subtle', x.id) : '') +
         (x.tester === me.id && x.joined_at && !x.left_at ? button(t('leave'), 'test-leave', 'subtle', x.id) : '');
       return '<article class="panel"><div class="rowline"><h3>' + e(x.name) + '</h3><span class="pill">' +
-        e(x.tester === me.id ? t('session') : e(t('mine'))) + '</span></div><p>' + e(x.tester_name || '') + '</p>' + links +
+        e(x.tester === me.id ? t('session') : say('appOwner')) + '</span></div><p>' + e(x.tester_name || '') + '</p>' + links +
         '<div class="actions">' + actions + '</div>' + notes + '</article>';
     }).join('');
     const empty = ownTests.length ? '' : '<div class="empty">' + e(say('noTests')) + '</div>';
@@ -404,7 +405,7 @@
   }, true);
 
   if (location.hostname === 'prometei-web-2.onrender.com') {
-    location.replace('https://testswap-api.onrender.com/');
+    location.replace('https://testswap-api.onrender.com/' + location.search);
     return;
   }
   (async () => {
