@@ -1,4 +1,5 @@
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import pg from 'pg';
 import {OAuth2Client} from 'google-auth-library';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
@@ -15,9 +16,16 @@ const google=new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CL
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10});
 const app=express();app.disable('x-powered-by');app.set('trust proxy',1);
 app.use(express.json({limit:'16kb'}));
+const oauthLimiter=rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:true,legacyHeaders:false,message:{error:'rate_limited'}});
+const apiLimiter=rateLimit({windowMs:60*1000,limit:120,standardHeaders:true,legacyHeaders:false,message:{error:'rate_limited'}});
 app.use((req,res,next)=>{
  res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});
  if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.get('Origin')!==origin)return res.status(403).json({error:'origin_rejected'});
+ next();
+});
+app.use((req,res,next)=>{
+ if(req.path==='/auth/google'||req.path==='/auth/google/callback')return oauthLimiter(req,res,next);
+ if(req.path.startsWith('/api/'))return apiLimiter(req,res,next);
  next();
 });
 const schema=[
