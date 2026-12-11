@@ -23,6 +23,7 @@ export async function mountPrometeiId(app,pool,origin){
  await pool.query('ALTER TABLE ts_users ALTER COLUMN google_sub DROP NOT NULL');
  await pool.query('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_id text UNIQUE');
  await pool.query('CREATE TABLE IF NOT EXISTS ts_prometei_flows(id text PRIMARY KEY,browser_hash text NOT NULL,expires_at timestamptz NOT NULL,identity text)');
+ await pool.query('ALTER TABLE ts_prometei_flows ADD COLUMN IF NOT EXISTS enrollment_fingerprint text');
  const allowedIdentities=new Set((process.env.PROMETEI_ID_ALLOWED_FINGERPRINTS||'')
   .split(',')
   .map(value=>value.trim().toLowerCase())
@@ -43,7 +44,7 @@ export async function mountPrometeiId(app,pool,origin){
  });
  app.get('/auth/prometei',limit,(req,res)=>{
   res.set('Content-Security-Policy',"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
-  res.type('html').send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROMETEI ID — pilot</title><style>body{font:16px system-ui;background:#0d1422;color:#f2f5ff;padding:24px}main{max-width:480px;margin:8vh auto;padding:25px;border:1px solid #94744d;border-radius:22px;background:#172233}h1{color:#ffca87}button{padding:14px;border:1px solid #e7ac68;border-radius:12px;background:#392b1e;color:#ffdaac;font:inherit;cursor:pointer}code{display:block;overflow-wrap:anywhere;padding:16px;background:#0b1421;margin:12px 0;color:#78e4d9}p{line-height:1.6}</style><main><h1>✦ PROMETEI ID</h1><p>Developer pilot. Requires an updated PROMETEI app. Never share the request with another person.</p><button id="start">Create sign-in request</button><p id="status" role="status"></p><div id="details" hidden><p>Open the PROMETEI ID screen in your own phone, enter this request, and compare the verification code before approving:</p><code id="request"></code><p>Verification code: <strong id="code"></strong></p><button id="copy">Copy request</button></div><script>const el=id=>document.getElementById(id);let epoch=0;const post=async(path,body)=>fetch("/auth/prometei/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});el("start").onclick=async()=>{const run=++epoch;el("start").disabled=true;el("details").hidden=true;try{const r=await post("start",{});if(!r.ok)throw Error();const f=await r.json();el("request").textContent=f.id;el("code").textContent=f.verification_code;el("details").hidden=false;el("status").textContent="Waiting for confirmation on your phone…";const deadline=Date.now()+f.expires_in*1000;while(epoch===run&&Date.now()<deadline){await new Promise(resolve=>setTimeout(resolve,3000));const p=await post("finish",{id:f.id});if(p.status===202)continue;if(!p.ok)break;const j=await p.json();if(j.status==="authenticated"){location.replace("/pilot");return}}el("status").textContent="Request expired. Create a new one."}catch{el("status").textContent="Service unavailable. Try again."}finally{el("start").disabled=false}};el("copy").onclick=async()=>{try{await navigator.clipboard.writeText(el("request").textContent)}catch{el("status").textContent="Select and copy the request manually."}}</script></main></html>');
+  res.type('html').send('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROMETEI ID — pilot</title><style>body{font:16px system-ui;background:#0d1422;color:#f2f5ff;padding:24px}main{max-width:480px;margin:8vh auto;padding:25px;border:1px solid #94744d;border-radius:22px;background:#172233}h1{color:#ffca87}button{padding:14px;border:1px solid #e7ac68;border-radius:12px;background:#392b1e;color:#ffdaac;font:inherit;cursor:pointer}code{display:block;overflow-wrap:anywhere;padding:16px;background:#0b1421;margin:12px 0;color:#78e4d9}p{line-height:1.6}</style><main><h1>✦ PROMETEI ID</h1><p>Developer pilot. Requires an updated PROMETEI app. Never share the request with another person.</p><button id="start">Create sign-in request</button><p id="status" role="status"></p><div id="details" hidden><p>Open the PROMETEI ID screen in your own phone, enter this request, and compare the verification code before approving:</p><code id="request"></code><p>Verification code: <strong id="code"></strong></p><button id="copy">Copy request</button></div><script>const el=id=>document.getElementById(id);let epoch=0;const post=async(path,body)=>fetch("/auth/prometei/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});el("start").onclick=async()=>{const run=++epoch;el("start").disabled=true;el("details").hidden=true;try{const r=await post("start",{});if(!r.ok)throw Error();const f=await r.json();el("request").textContent=f.id;el("code").textContent=f.verification_code;el("details").hidden=false;el("status").textContent="Waiting for confirmation on your phone…";const deadline=Date.now()+f.expires_in*1000;while(epoch===run&&Date.now()<deadline){await new Promise(resolve=>setTimeout(resolve,3000));const p=await post("finish",{id:f.id});if(p.status===202){const j=await p.json();if(j.status==="enrollment_required"){el("status").textContent="Pilot access is restricted. Give this public device fingerprint to the project administrator: "+j.fingerprint;el("details").hidden=true;return}continue;}if(!p.ok)break;const j=await p.json();if(j.status==="authenticated"){location.replace("/pilot");return}}el("status").textContent="Request expired. Create a new one."}catch{el("status").textContent="Service unavailable. Try again."}finally{el("start").disabled=false}};el("copy").onclick=async()=>{try{await navigator.clipboard.writeText(el("request").textContent)}catch{el("status").textContent="Select and copy the request manually."}}</script></main></html>');
  });
  app.post('/auth/prometei/start',limit,async(req,res)=>{
   const old=cookie(req,'__Host-pid-flow');
@@ -67,7 +68,10 @@ export async function mountPrometeiId(app,pool,origin){
   const {id,public_key,signature}=req.body||{};
   const identity=verifyProof(origin,id,public_key,signature);
   if(!identity)return fail(res,400,'invalid_proof');
-  if(!allowedIdentities.has(identity))return fail(res,403,'pilot_access_denied');
+  if(!allowedIdentities.has(identity)){
+   await pool.query('UPDATE ts_prometei_flows SET enrollment_fingerprint=$2 WHERE id=$1 AND identity IS NULL AND enrollment_fingerprint IS NULL AND expires_at>now()',[id,identity]);
+   return fail(res,403,'pilot_access_denied');
+  }
   const r=await pool.query('UPDATE ts_prometei_flows SET identity=$2 WHERE id=$1 AND identity IS NULL AND expires_at>now() RETURNING id',[id,identity]);
   if(!r.rowCount)return fail(res,409,'expired_or_used');
   res.json({ok:true});
@@ -78,10 +82,10 @@ export async function mountPrometeiId(app,pool,origin){
   const db=await pool.connect();
   try{
    await db.query('BEGIN');
-   const r=await db.query('SELECT identity FROM ts_prometei_flows WHERE id=$1 AND browser_hash=$2 AND expires_at>now() FOR UPDATE',[id,hash(secret)]);
+   const r=await db.query('SELECT identity,enrollment_fingerprint FROM ts_prometei_flows WHERE id=$1 AND browser_hash=$2 AND expires_at>now() FOR UPDATE',[id,hash(secret)]);
    if(!r.rowCount){await db.query('ROLLBACK');return fail(res,404,'expired_or_invalid')}
    const identity=r.rows[0].identity;
-   if(!identity){await db.query('ROLLBACK');return res.status(202).json({status:'pending'})}
+   if(!identity){await db.query('ROLLBACK');const fingerprint=r.rows[0].enrollment_fingerprint;return res.status(202).json(fingerprint?{status:'enrollment_required',fingerprint}:{status:'pending'})}
    if(!allowedIdentities.has(identity)){await db.query('ROLLBACK');return fail(res,403,'pilot_access_denied')}
    const u=await db.query("INSERT INTO ts_users(id,prometei_id,display_name) VALUES($1,$2,'PROMETEI user') ON CONFLICT(prometei_id) DO UPDATE SET prometei_id=excluded.prometei_id RETURNING id",[randomUUID(),identity]);
    const raw=token(),old=cookie(req,'__Host-ts-session');
