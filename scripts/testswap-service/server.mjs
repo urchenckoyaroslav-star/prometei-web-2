@@ -1,20 +1,24 @@
 import express from 'express';
 import pg from 'pg';
 import {OAuth2Client} from 'google-auth-library';
+import {mountPrometeiId} from './prometei-id.mjs';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 
-const required=['DATABASE_URL','GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','PUBLIC_ORIGIN'];
+const required=['DATABASE_URL','PUBLIC_ORIGIN'];
+const pidEnabled=process.env.PROMETEI_ID_ENABLED==='1';
 for(const key of required) if(!process.env[key]) throw new Error('Missing environment variable: '+key);
 const origin=new URL(process.env.PUBLIC_ORIGIN).origin;
 if(!origin.startsWith('https://'))throw new Error('PUBLIC_ORIGIN must use HTTPS');
 const callback=origin+'/auth/google/callback';
-const google=new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,callback);
+const google=process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET?new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,callback):null;
+if(!google&&!pidEnabled)throw new Error('No authentication provider configured');
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10});
 const app=express();app.disable('x-powered-by');app.set('trust proxy',1);
 app.use(express.json({limit:'16kb'}));
 app.use((req,res,next)=>{
  res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});
- if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.get('Origin')!==origin)return res.status(403).json({error:'origin_rejected'});
+ const nativeProof=pidEnabled&&req.method==='POST'&&req.path==='/auth/prometei/approve'&&!req.get('Origin')&&!req.get('Cookie');
+ if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.get('Origin')!==origin&&!nativeProof)return res.status(403).json({error:'origin_rejected'});
  next();
 });
 const schema=[
@@ -51,7 +55,9 @@ function appInput(b){
 async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
 app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
 app.get('/',(req,res)=>res.type('text/plain').send('TestSwap service API. Live frontend integration is not yet enabled.'));
+if(pidEnabled)await mountPrometeiId(app,pool,origin);
 app.get('/auth/google',async(req,res)=>{
+ if(!google)return error(res,503,'google_sign_in_unavailable');
  const state=token(),verifier=token(),nonce=token();
  await query('DELETE FROM ts_oauth_flows WHERE expires_at<now()');
  await query("INSERT INTO ts_oauth_flows VALUES($1,$2,$3,now()+interval '10 minutes')",[hash(state),verifier,nonce]);
@@ -61,6 +67,7 @@ app.get('/auth/google',async(req,res)=>{
  res.redirect(url.toString());
 });
 app.get('/auth/google/callback',async(req,res)=>{
+ if(!google)return error(res,503,'google_sign_in_unavailable');
  const state=req.query.state,code=req.query.code;if(typeof state!=='string'||typeof code!=='string'||state!==cookie(req,'__Host-ts-oauth'))return error(res,400,'invalid_oauth_state');
  const flow=await one('DELETE FROM ts_oauth_flows WHERE hash=$1 AND expires_at>now() RETURNING verifier,nonce',[hash(state)]);
  res.clearCookie('__Host-ts-oauth',cookieOpts);if(!flow)return error(res,400,'expired_oauth_state');
