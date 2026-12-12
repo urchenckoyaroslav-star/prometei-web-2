@@ -380,8 +380,46 @@ function applyGlobalQualityStyles(directory){
   }
 }
 const testswapUrls=generateTestSwap(output,base);
+// First-party Russian technical report and links from the existing editorial pages.
+const meetLabRoute = 'ru/aegis/meet-lab/';
+function buildMeetLab() {
+  const title = 'Как PROMETEI 169 защищает сообщения при смене связи';
+  const description = 'Как работают ML-KEM-768 и X-Wing в PROMETEI 169 при передаче через Bluetooth и интернет. Что видит посредник и как прошли 72 отправки без доступа к сети.';
+  const date = '2026-12-12';
+  const url = base + meetLabRoute;
+  const wordpress = 'https://prometeiweb.wordpress.com/2026/12/12/prometei-169-ml-kem-bluetooth-meet-lab/';
+  const publisher = {'@type':'Organization',name:'PROMETEI',url:base+'ru/',logo:base+'assets/mark.svg'};
+  const schema = q({
+    '@context':'https://schema.org','@type':'Article','@id':url+'#article',
+    url,mainEntityOfPage:url,inLanguage:'ru',headline:title,description,
+    author:publisher,publisher,copyrightHolder:publisher,copyrightYear:2026,
+    datePublished:date,dateModified:date,isAccessibleForFree:true,image:[base+'assets/og-cover.png'],
+    articleSection:'Безопасность мессенджера',about:{'@type':'SoftwareApplication',name:'PROMETEI Messenger',operatingSystem:'Android',softwareVersion:'1.60.14.51',applicationCategory:'CommunicationApplication'},
+    citation:['https://csrc.nist.gov/pubs/fips/203/final','https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.4','https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem']
+  });
+  const values = {schema,base:escapeAttr(base),url:escapeAttr(url),wordpress:escapeAttr(wordpress),date,title:escapeAttr(title),description:escapeAttr(description)};
+  const template = fs.readFileSync(path.join(source,'scripts','meet-lab.ru.html'),'utf8');
+  const article = template.replace(/\{\{(\w+)\}\}/g,(_,key)=>{
+    if (!Object.hasOwn(values,key)) throw Error('Unknown Meet Lab field: '+key);
+    return values[key];
+  });
+  const folder = path.join(output,meetLabRoute);
+  fs.mkdirSync(folder,{recursive:true});
+  fs.writeFileSync(path.join(folder,'index.html'),article,'utf8');
+  const crosslink = '<a href="'+escapeAttr(url)+'" style="color:#8de6ff;text-decoration:underline">Как защищены сообщения в PROMETEI 169 · 72 отправки по Bluetooth</a>';
+  const related = '<aside style="padding:18px 24px;max-width:920px;margin:1em auto;background:#102c40;color:#edf8ff;border-radius:18px"><strong>Постквантовая защита в Meet Lab</strong><p style="margin:8px 0 0">'+crosslink+'</p></aside>';
+  for (const file of ['ru/index.html',...(renderEditorial?['ru/original/index.html','ru/original/connection-modes/index.html']:[])]) {
+    const target = path.join(output,file);
+    const current = fs.readFileSync(target,'utf8');
+    if (!current.includes('</main>')) throw Error('Missing Meet Lab link location: '+file);
+    if (!current.includes('href="'+escapeAttr(url)+'"')) {
+      fs.writeFileSync(target,current.replace('</main>',()=>related+'</main>'),'utf8');
+    }
+  }
+}
+buildMeetLab();
 applyGlobalQualityStyles(output);
-const urls=[...new Set([...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...testswapUrls,'advertise/','services/','site-map/'])];
+const urls=[...new Set([...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...testswapUrls,meetLabRoute,'advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
@@ -399,6 +437,7 @@ for(const item of urls){
   for(const l of locales)xml.push('    <xhtml:link rel="alternate" hreflang="'+mappings[l]+'" href="'+base+(l==='en'?'':l+'/')+'crypto-atlas/proi/"/>');
   xml.push('    <xhtml:link rel="alternate" hreflang="x-default" href="'+base+'crypto-atlas/proi/"/>');
  }
+ if(item===meetLabRoute) xml.push('    <lastmod>2026-12-12</lastmod>');
  if(testswapUrls.includes(item)){
    for(const l of locales)xml.push(`    <xhtml:link rel="alternate" hreflang="${mappings[l]}" href="${base+(l==='en'?'':l+'/')}testswap/"/>`);
    xml.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${base}testswap/"/>`);
@@ -496,7 +535,7 @@ const featuredPaths = [
   'ru/guides/wifi-router-without-uplink-test/',
   'uk/guides/bluetooth-messaging-without-internet/',
   'uk/guides/wifi-router-without-uplink-test/',
-  'fm-charts',...originalUrls,...testswapUrls
+  'fm-charts',...originalUrls,...testswapUrls,meetLabRoute
 ];
 if (featuredPaths.some(page => !urls.includes(page))) throw new Error('Missing featured sitemap route');
 const featuredSitemap = [
@@ -513,6 +552,7 @@ const crawlerRules=crawlerAgents.map(agent=>'User-agent: '+agent+'\nAllow: /\n')
 fs.writeFileSync(path.join(output,'robots.txt'),crawlerRules+'\n'+['sitemap.xml','sitemap-fm.xml','sitemap-featured.xml'].map(file=>'Sitemap: '+base+file).join('\n')+'\n');
 // Optional readable entry point for compatible agents, not a Google ranking signal.
 const agentSections=[
+ ['PROMETEI 169 · Meet Lab (RU)',meetLabRoute,'Original engineering report on ML-KEM-768, Bluetooth and mixed routing, including 72 delivery attempts.'],
  ['PROMETEI Messenger','','Official Android app and supported communication modes.'],
  ['How communication works','how-it-works','Technical explanation and limitations.'],
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
