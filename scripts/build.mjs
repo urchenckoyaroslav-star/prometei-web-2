@@ -281,6 +281,50 @@ const cryptoUrls=generateCryptoAtlas(output,base);
 const lunarUrls=generateLunarProi(output,base);
 const weeklyNewsUrls=generateWeeklyNews(output,base);
 const aegisUrls=generateAegis(output,base);
+
+// First-party Russian test report. Its URL is distinct from the seven localized AEGIS overviews.
+const meetLabRoute = 'ru/aegis/meet-lab/';
+function buildMeetLab() {
+  const title = 'Как PROMETEI 169 защищает сообщения при смене связи';
+  const description = 'Как работают ML-KEM-768 и X-Wing в PROMETEI 169 при передаче через Bluetooth и интернет. Что видит посредник и как прошли 72 отправки без доступа к сети.';
+  const date = '2026-12-12';
+  const url = base + meetLabRoute;
+  const wordpress = 'https://prometeiweb.wordpress.com/2026/12/12/prometei-169-ml-kem-bluetooth-meet-lab/';
+  const publisher = {'@type':'Organization',name:'PROMETEI',url:base+'ru/',logo:base+'assets/mark.svg'};
+  const schema = q({
+    '@context':'https://schema.org','@type':'Article','@id':url+'#article',
+    url,mainEntityOfPage:url,inLanguage:'ru',headline:title,description,
+    author:publisher,publisher,copyrightHolder:publisher,copyrightYear:2026,
+    datePublished:date,dateModified:date,isAccessibleForFree:true,image:[base+'assets/og-cover.png'],
+    articleSection:'Безопасность мессенджера',about:{'@type':'SoftwareApplication',name:'PROMETEI Messenger',operatingSystem:'Android',softwareVersion:'1.60.14.51',applicationCategory:'CommunicationApplication'},
+    citation:['https://csrc.nist.gov/pubs/fips/203/final','https://www.rfc-editor.org/rfc/rfc9180.html#section-9.7.4','https://datatracker.ietf.org/doc/html/draft-connolly-cfrg-xwing-kem']
+  });
+  const values = {schema,base:escapeAttr(base),url:escapeAttr(url),wordpress:escapeAttr(wordpress),date,title:escapeAttr(title),description:escapeAttr(description)};
+  const template = fs.readFileSync(path.join(source,'scripts','meet-lab.ru.html'),'utf8');
+  const article = template.replace(/\{\{(\w+)\}\}/g,(_,key)=>{
+    if (!Object.hasOwn(values,key)) throw Error('Unknown Meet Lab field: '+key);
+    return values[key];
+  });
+  const folder = path.join(output,meetLabRoute);
+  fs.mkdirSync(folder,{recursive:true});
+  fs.writeFileSync(path.join(folder,'index.html'),article,'utf8');
+  const crosslink = '<a href="'+escapeAttr(url)+'" style="color:#8de6ff;text-decoration:underline">Как защищены сообщения в PROMETEI 169 · 72 отправки по Bluetooth</a>';
+  for (const [file,marker,addition] of [
+    ['ru/index.html','</aside>', '<p style="margin:12px 0 0">'+crosslink+'</p>'],
+    ['ru/aegis/index.html','</main>', '<p>'+crosslink+'</p>']
+  ]) {
+    const target = path.join(output,file);
+    const current = fs.readFileSync(target,'utf8');
+    const from = file==='ru/index.html' ? current.indexOf('href="'+escapeAttr(base+'ru/aegis/')+'"') : 0;
+    const pos = current.indexOf(marker,from);
+    if (from<0 || pos<0) throw Error('Missing Meet Lab link location: '+file);
+    if (!current.includes('href="'+escapeAttr(url)+'"')) {
+      fs.writeFileSync(target,current.slice(0,pos)+addition+current.slice(pos),'utf8');
+    }
+  }
+}
+buildMeetLab();
+
 // One first-party Play Store route for every public static page. Inline HTML works without
 // JavaScript, pop-ups, sticky banners, third-party scripts, or misleading download buttons.
 const playStoreURL='https://play.google.com/store/apps/details?id=com.meshnetwork.app';
@@ -356,7 +400,7 @@ function applyGlobalQualityStyles(directory){
   }
 }
 applyGlobalQualityStyles(output);
-const urls=[...new Set([...locales.map(l=>urlFor(l,'fm-charts').slice(1)),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...aegisUrls,'advertise/','services/','site-map/'])];
+const urls=[...new Set([...locales.map(l=>urlFor(l,'fm-charts').slice(1)),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...aegisUrls,meetLabRoute,'advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
@@ -364,6 +408,7 @@ for(const item of urls){
   for(const l of locales)xml.push(`    <xhtml:link rel="alternate" hreflang="${mappings[l]}" href="${base+(l==='en'?'':l+'/')}"/>`);
   xml.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${base}"/>`);
  }
+ if(item===meetLabRoute)xml.push('    <lastmod>2026-12-12</lastmod>');
  if(aegisUrls.includes(item)){
    for(const l of locales)xml.push('    <xhtml:link rel="alternate" hreflang="'+mappings[l]+'" href="'+base+(l==='en'?'':l+'/')+'aegis/"/>');
    xml.push('    <xhtml:link rel="alternate" hreflang="x-default" href="'+base+'aegis/"/>');
@@ -463,7 +508,7 @@ const fmSitemap=[
 ].join('\n');
 fs.writeFileSync(path.join(output,'sitemap-fm.xml'),fmSitemap+'\n');
 const featuredPaths = [
-  '', 'portfolio', 'how-it-works', 'guides/', ...aegisUrls,
+  '', 'portfolio', 'how-it-works', 'guides/', ...aegisUrls, meetLabRoute,
   'guides/bluetooth-messaging-without-internet/',
   'guides/wifi-router-without-uplink-test/',
   'ru/guides/bluetooth-messaging-without-internet/',
@@ -490,6 +535,7 @@ const agentSections=[
  ['PROMETEI Messenger','','Official Android app and supported communication modes.'],
  ['How communication works','how-it-works','Technical explanation and limitations.'],
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
+ ['PROMETEI 169 · Meet Lab (RU)',meetLabRoute,'Original engineering report on ML-KEM-768, Bluetooth and mixed routing, including 72 delivery attempts.'],
  ['PROMETEI AEGIS','aegis/','Post-quantum security development and local messaging comparison.'],
  ['Developer portfolio','portfolio','Projects and development case studies.'],
  ['NEON RIFT','neon-rift','Android arcade space shooter and game development case study.'],
