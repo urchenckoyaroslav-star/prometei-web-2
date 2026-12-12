@@ -9,6 +9,7 @@ import {generateGuides} from './build-guides.mjs';
 import {generateCryptoAtlas} from './build-crypto-atlas.mjs';
 import {generateWeeklyNews} from './build-news.mjs';
 import {generateLunarProi} from './build-lunar-proi.mjs';
+import {generateAegis} from './build-aegis.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
@@ -279,6 +280,7 @@ const guideUrls=generateGuides(output,base);
 const cryptoUrls=generateCryptoAtlas(output,base);
 const lunarUrls=generateLunarProi(output,base);
 const weeklyNewsUrls=generateWeeklyNews(output,base);
+const aegisUrls=generateAegis(output,base);
 // One first-party Play Store route for every public static page. Inline HTML works without
 // JavaScript, pop-ups, sticky banners, third-party scripts, or misleading download buttons.
 const playStoreURL='https://play.google.com/store/apps/details?id=com.meshnetwork.app';
@@ -354,13 +356,17 @@ function applyGlobalQualityStyles(directory){
   }
 }
 applyGlobalQualityStyles(output);
-const urls=[...new Set([...locales.map(l=>urlFor(l,'fm-charts').slice(1)),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,'advertise/','services/','site-map/'])];
+const urls=[...new Set([...locales.map(l=>urlFor(l,'fm-charts').slice(1)),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...aegisUrls,'advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
  if(item===''||localized.some(l=>item===l+'/')){
   for(const l of locales)xml.push(`    <xhtml:link rel="alternate" hreflang="${mappings[l]}" href="${base+(l==='en'?'':l+'/')}"/>`);
   xml.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${base}"/>`);
+ }
+ if(aegisUrls.includes(item)){
+   for(const l of locales)xml.push('    <xhtml:link rel="alternate" hreflang="'+mappings[l]+'" href="'+base+(l==='en'?'':l+'/')+'aegis/"/>');
+   xml.push('    <xhtml:link rel="alternate" hreflang="x-default" href="'+base+'aegis/"/>');
  }
  if(/^(?:(?:uk|ru|de|es|zh|ja)\/)?guides\//.test(item)){
    const suffix=item.replace(/^(uk|ru|de|es|zh|ja)\//,'');
@@ -457,7 +463,7 @@ const fmSitemap=[
 ].join('\n');
 fs.writeFileSync(path.join(output,'sitemap-fm.xml'),fmSitemap+'\n');
 const featuredPaths = [
-  '', 'portfolio', 'how-it-works', 'guides/',
+  '', 'portfolio', 'how-it-works', 'guides/', ...aegisUrls,
   'guides/bluetooth-messaging-without-internet/',
   'guides/wifi-router-without-uplink-test/',
   'ru/guides/bluetooth-messaging-without-internet/',
@@ -484,6 +490,7 @@ const agentSections=[
  ['PROMETEI Messenger','','Official Android app and supported communication modes.'],
  ['How communication works','how-it-works','Technical explanation and limitations.'],
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
+ ['PROMETEI AEGIS','aegis/','Post-quantum security development and local messaging comparison.'],
  ['Developer portfolio','portfolio','Projects and development case studies.'],
  ['NEON RIFT','neon-rift','Android arcade space shooter and game development case study.'],
  ['NEON RIFT privacy','privacy-neon-rift','Data practices of the Android game.'],
