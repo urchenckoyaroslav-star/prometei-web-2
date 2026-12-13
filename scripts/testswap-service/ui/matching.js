@@ -22,11 +22,18 @@ function selectApps(apps, filters, pending, categoryName) {
   return apps.filter(fits).sort((a,b) => rank(b) - rank(a));
 }
 
-function testDay(t, now = Date.now()) {
-  if (!t.joined_at || t.left_at) return 0;
-  const day = Math.floor((now - Date.parse(t.joined_at)) / DAY) + 1;
-  return day >= 1 && day <= daysOf(t) ? day : 0;
+function testProgress(t, now = Date.now()) {
+  const duration = daysOf(t);
+  const start = t.joined_at ? Date.parse(t.joined_at) : NaN;
+  const left = t.left_at ? Date.parse(t.left_at) : NaN;
+  const started = Number.isFinite(start);
+  const endedEarly = Number.isFinite(left) && (!started || left < start + duration * DAY);
+  const elapsed = started ? Math.min(duration, Math.max(0, Math.floor(((endedEarly ? left : now) - start) / DAY))) : 0;
+  const state = endedEarly ? 'left' : !started ? 'waiting' : elapsed >= duration ? 'complete' : 'active';
+  const today = state === 'active' && now >= start ? elapsed + 1 : 0;
+  return {state, elapsed, today, start, left};
 }
+const testDay = (t, now) => testProgress(t, now).today;
 
 function deriveTestingLink(value) {
   try {

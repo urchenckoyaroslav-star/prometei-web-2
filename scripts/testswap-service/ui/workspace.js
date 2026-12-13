@@ -233,9 +233,9 @@ function renderFocus() {
   if (incoming) button(root,'Reply to invitations',()=>openInbox('incoming')).append(' · '+incoming);
   for (const t of liveTests) {
     if (root.childElementCount>=3) break;
-    if (t.tester!==me.id || t.left_at) continue;
-    const day=testDay(t);
-    if (t.joined_at && (!day || t.notes?.some(n=>Number(n.day)===day))) continue;
+    if (t.tester!==me.id) continue;
+    const {state,today:day}=testProgress(t);
+    if (state!=='waiting' && (!day || t.notes?.some(n=>Number(n.day)===day))) continue;
     const label=t.joined_at?'Write today’s test note':'Confirm participation';
     button(root,label,()=>{
       showScreen('tests');
@@ -257,35 +257,36 @@ function renderTests() {
     row.id='test-'+t.id;
     add(row,'h2',t.name);
     const own=t.tester===me.id, duration=daysOf(t), notes=t.notes || [];
-    const today=testDay(t), start=Date.parse(t.joined_at);
-    const end=t.left_at?Date.parse(t.left_at):Date.now();
-    const elapsed=start?Math.min(duration,Math.max(0,Math.floor((end-start)/DAY))):0;
-    add(row,'p',(own?tr('You are the tester'):tr('Tester: ')+t.tester_name)+' · '+
-      elapsed+' / '+duration+' '+tr('elapsed days')+' · '+tr('Reports recorded: ')+notes.length);
-    if (start) add(row,'small',tr('Test starts: ')+dates.format(start)+' · '+tr('Planned end: ')+dates.format(start+duration*DAY));
+    const {state,today,start,left,elapsed}=testProgress(t);
+    const started=Number.isFinite(start);
+    const labels={waiting:'Waiting for participation',active:'Test in progress',complete:'Test period completed',left:'Participation ended early'};
+    add(row,'p',(own?tr('You are the tester'):tr('Tester: ')+t.tester_name)+' · '+tr(labels[state]));
+    add(row,'p',elapsed+' / '+duration+' '+tr('elapsed days')+' · '+tr('Reports recorded: ')+notes.length);
+    if (started) add(row,'small',tr('Test starts: ')+dates.format(start)+' · '+(state==='left'?tr('Left on: ')+dates.format(left):tr('Planned end: ')+dates.format(start+duration*DAY)));
+    if (started && own && state==='active') add(row,'small',tr('Each test day lasts 24 hours from the time you confirmed participation.'));
     const days=group(row,'days');
     for (let d=1; d<=duration; d++) {
       const cell=add(days,'span',String(d));
       const noted=notes.some(n=>Number(n.day)===d);
       cell.className=(noted?'noted':d<=elapsed?'elapsed':'')+(d===today?' today':'');
-      const label=tr(noted?'Report recorded':d===today?'Today':d<=elapsed?'Day elapsed':'Upcoming day');
+      const label=tr(noted?'Report recorded':d===today?'Today':d<=elapsed?'Day elapsed':state==='left'?'Test ended before this day':'Upcoming day');
       cell.title=label;
       if (noted) cell.append(' ✓');
-      if (start) add(cell,'small',short.format(start+(d-1)*DAY));
+      if (started) add(cell,'small',short.format(start+(d-1)*DAY));
       cell.setAttribute('aria-label',cell.textContent+' · '+label);
     }
     if (own) {
       if (t.kind==='closed') add(row,'p',tr('1. Join the tester group if required. 2. Join the test via the opt-in link. 3. Install or update the app from Google Play.'));
       const links=group(row,'','details');
-      links.open=!start;
+      links.open=state==='waiting';
       add(links,'summary',tr('Testing links'));
       testingLinks(links,t,false);
-      if (!start && !t.left_at) button(row,'Confirm real participation',async()=>{
+      if (state==='waiting') button(row,'Confirm real participation',async()=>{
         if (!confirm(tr('Confirm that you have joined the actual test?'))) return;
         await api('/api/tests/'+encodeURIComponent(t.id)+'/join','POST',{confirmed:true});
         await refresh();
       }).className='primary';
-      if (start && !t.left_at) {
+      if (state==='active' || state==='complete') {
         const journal=group(row,'journal');
         const day=add(journal,'select','');
         day.setAttribute('aria-label',tr('Testing day'));
@@ -307,7 +308,7 @@ function renderTests() {
           await refresh();
           status('Note saved.');
         }).className='primary';
-        button(row,'Leave test',async()=>{
+        if(state==='active') button(row,'Leave test',async()=>{
           if(!confirm(tr('Record that you left the test?')))return;
           await api('/api/tests/'+encodeURIComponent(t.id)+'/leave','POST',{});
           await refresh();

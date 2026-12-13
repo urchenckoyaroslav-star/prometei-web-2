@@ -185,9 +185,11 @@ async function checkSession() {
   if (!me || checking || signingOut) return;
   checking=true;
   try {
-    const current=await api('/api/me');
-    if (me && current.id!==me.id) {showSignIn();location.reload();}
-    else if (me && currentView==='browse') {renderFocus();updatePlan();}
+    if (!await refresh(false) || !me) return;
+    if (modal.open || currentView==='editor' || currentView==='contact' ||
+        document.activeElement?.matches('textarea,input,select')) return;
+    if (currentView==='browse') updatePlan();
+    renderView();
   } catch(e) {if(e.status===401) showSignIn();}
   finally {checking=false;}
 }
