@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f8fc">
 <title>TestSwap — Free Android App Testing &amp; Beta Testers | PROMETEI</title>
 <meta name="description" content="Find Android beta testers for free. Match Google Play tests to your schedule, exchange feedback and track your testing days with PROMETEI.">
@@ -16,7 +17,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%235b40eb' width='40' height='40' rx='12'/%3E%3Cpath fill='white' d='M6 18l5-7h12V6l11 12z'/%3E%3Cpath fill='%239af4ce' d='M34 22l-5 7H17v5L6 22z'/%3E%3C/svg%3E">
 <style>/* styles */</style>
 </head>
-<body>
+<body data-guest="__GUEST__">
 <a class="skip" href="#main">Skip to content</a>
 <header>
   <div class="wrap topbar">
@@ -29,6 +30,10 @@
       <a id="bot" class="quiet" href="https://t.me/Test_android_test_bot" rel="noopener noreferrer" target="_blank" aria-label="Telegram bot">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 4-4 16-6-5-4 3v-6L3 10zM7 12l10-5-6 8"/></svg><span>Telegram bot</span>
       </a>
+      <button type="button" id="theme" class="square" aria-label="Change theme">
+        <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg>
+        <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>
+      </button>
       <select id="language" aria-label="Community card language"><option value="en">EN</option><option value="ru">RU</option><option value="es">ES</option></select>
       <button id="profile" class="square" aria-label="My profile" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg></button>
     </div>
@@ -113,13 +118,13 @@
     <div id="market" hidden>
       <div id="focus-list"></div>
       <div class="head">
-        <h2>App catalog</h2>
+        <h2 id="catalog-heading">App catalog</h2>
         <button class="primary new" type="button"><span aria-hidden="true">＋</span> Add app</button>
       </div>
       <div class="tools">
         <label class="search">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/></svg>
-          <input id="search" type="search" aria-label="Search catalog" placeholder="App name or category" autocomplete="off">
+          <input id="search" type="search" aria-label="Search catalog" placeholder="Search apps" autocomplete="off">
         </label>
         <button id="filter-toggle" aria-controls="filters" aria-expanded="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg><span>Filters</span><b id="filter-count"></b></button>
         <button id="catalog-refresh" class="square" aria-label="Refresh"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg></button>
@@ -187,6 +192,7 @@
 <footer class="wrap">
   <p>Mutual testing is voluntary. No paid installs, required ratings or guaranteed approval.</p>
   <div class="actions"><span>© 2026 PROMETEI</span>
+    <a class="footer-bot" href="https://t.me/Test_android_test_bot" rel="noopener noreferrer" target="_blank">Telegram bot</a>
     <a id="official" href="https://prometei-web-2.onrender.com/testswap/" data-copy="freeArticle"></a>
     <a href="https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/" data-copy="freeNews"></a>
   </div>

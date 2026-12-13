@@ -79,10 +79,13 @@ function renderMine() {
   for (const app of myApps) card(app.active?root:archive,app,true);
   el('archive').hidden=!archive.childElementCount;
 }
-function copyInvite(app,row) {
+function inviteURL(app) {
   const url=new URL('/pilot',location.origin);
   url.searchParams.set('app',app.id);
-  return copyText(url.href,'Invite link copied',row);
+  return url.href;
+}
+function copyInvite(app,row) {
+  return copyText(inviteURL(app),'Invite link copied',row);
 }
 async function sendOffer(app,ownId) {
   if (!me.prometei_contact) {
@@ -141,7 +144,12 @@ function openApp(app,own,selected) {
   meter(box,app);
   if (own && app.active) {
     button(box,'Copy invite link',()=>copyInvite(app,box)).className='primary';
-    add(box,'small',tr('Only the card link is copied. Testing links stay private.'));
+    const about=group(box,'invite-note');
+    add(about,'small',tr('Only the card link is copied. Testing links stay private.'));
+    const preview=add(about,'a',tr('Open invitation')+' ↗');
+    preview.href=inviteURL(app);
+    preview.target='_blank';
+    preview.rel='noopener noreferrer';
     const links=group(box,'','details');
     add(links,'summary',tr('Your testing links'));
     testingLinks(links,app,false,true);
@@ -198,22 +206,23 @@ function renderCatalog() {
   el('catalog-count').textContent=tr('Partner apps')+' · '+list.length;
   for(const app of list.slice(0,visible)) card(root,app);
   el('more').hidden=list.length<=visible;
-  if (!list.length && (filtered || !mine.length)) {
-    if (filtered) empty(root,'No open match for these filters.','Reset filters',resetFilters);
+  if (!list.length && !mine.length) {
+    if (filtered) el('catalog-count').textContent=tr('No matching apps');
     else empty(root,'No partner apps yet. Publish yours and share the link.','Add app',()=>editApp());
   }
   shelf.hidden=!mine.length;
-  shelf.classList.toggle('solo',!list.length && !filtered);
+  shelf.classList.toggle('solo',!list.length);
   if (!mine.length) return;
-  if (!list.length && !filtered) el('catalog-count').textContent=tr('My apps')+' · '+mine.length;
-  el('shelf-hint').textContent=tr(!cachedApps.length?'No partner apps yet. Invite a tester with your card link.':'Only you see these management controls.');
+  if (!list.length) el('catalog-count').textContent=tr('My apps')+' · '+mine.length;
+  el('shelf-hint').textContent=tr(!cachedApps.length?'No partner apps yet. Invite a tester with your card link.':
+    !list.length?'No partner matches':'Only you see these management controls.');
   for(const a of mine.slice(0,4)) card(preview,a,true);
   if (mine.length>4) button(preview,'My apps',()=>showScreen('mine'));
 }
 function updatePlan() {
   for (const b of el('durations').children) b.setAttribute('aria-pressed',String(+b.dataset.days===limit));
-  el('forecast').textContent=limit?tr('Start today and finish by')+' '+
-    new Intl.DateTimeFormat(lang,{day:'numeric',month:'long',year:'numeric'}).format(Date.now()+limit*DAY):'';
+  el('forecast').textContent=limit?tr('Finish by')+' '+
+    new Intl.DateTimeFormat(lang,{day:'numeric',month:'long'}).format(Date.now()+limit*DAY):'';
 }
 function updateResults() {
   visible=12;

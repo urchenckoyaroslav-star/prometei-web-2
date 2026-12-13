@@ -2,6 +2,16 @@ const languages=['en','ru','es'];
 const preferred=new URLSearchParams(location.search).get('lang') || navigator.language.slice(0,2);
 let lang=languages.includes(preferred)?preferred:'en';
 const labels=new Map([
+  ["Change theme",["Сменить тему","Cambiar tema"]],
+  ["Open invitation",["Открыть приглашение","Abrir invitación"]],
+  ["Search apps",["Найти приложение","Buscar apps"]],
+  ["No partner matches",["У партнёров нет совпадений","Sin coincidencias de otros usuarios"]],
+  ["No matching apps",["Нет подходящих приложений","No hay resultados"]],
+  ["No partner listings yet",["Партнёры пока не добавили приложения.","Aún no hay apps de otros usuarios."]],
+  ["Test together",["Тестируй в паре","Prueba en pareja"]],
+  ["Days available",["Выбери срок теста","Elige la duración"]],
+  ["How many days do you have?",["Сколько дней у тебя есть?","¿Cuántos días tienes?"]],
+  ["Finish by",["До","Hasta"]],
   ["Verified messenger contact",["Подтверждённый контакт мессенджера","Contacto verificado del mensajero"]],
   ["A verified contact cannot be replaced manually. Sign in with PROMETEI or remove it first.",["Подтверждённый контакт нельзя заменить вручную. Войди через PROMETEI или сначала удали контакт.","Un contacto verificado no se puede cambiar manualmente. Inicia sesión con PROMETEI o elimínalo primero."]],
   ["Testing duration (days)",["Длительность теста (дней)","Duración de pruebas (días)"]],
@@ -189,13 +199,13 @@ const labels=new Map([
   ["You’re invited to test",["Приглашение на тест","Te invitan a probar"]],
   ["Sign in to see the app and decide whether to test it.",["Войди, чтобы посмотреть приложение и решить, участвовать ли в тесте.","Entra para ver la app y decidir si quieres probarla."]],
   ["Try another developer’s Android app and get feedback on yours. How many days can you test?",["Протестируй Android-приложение другого разработчика и получи отзыв о своём. Сколько дней у тебя есть?","Prueba la app de otro desarrollador y recibe comentarios sobre la tuya. ¿Cuántos días tienes?"]],
-  ["How many days can you test? See open apps that fit your schedule.",["Сколько дней можешь тестировать? Подберём приложения со свободными местами.","¿Cuántos días puedes probar? Te mostramos apps con plazas libres para ese plazo."]],
+  ["How many days can you test? See open apps that fit your schedule.",["Выбери срок. Покажем тесты со свободными местами.","¿Cuántos días puedes probar? Te mostramos apps con plazas libres para ese plazo."]],
   ["Any length",["Любой срок","Cualquiera"]],
   ["7 days",["7 дней","7 días"]],
   ["14 days",["14 дней","14 días"]],
   ["20 days",["20 дней","20 días"]],
   ["How long can you test?",["Сколько дней можешь тестировать?","¿Cuántos días puedes probar?"]],
-  ["Start today and finish by",["При старте сегодня тест завершится","Si empiezas hoy, terminas el"]],
+  ["Start today and finish by",["При старте сегодня тест завершится до","Si empiezas hoy, terminas el"]],
   ["Try again",["Повторить","Reintentar"]],
   ["Sign in with PROMETEI",["Войти через PROMETEI","Entrar con PROMETEI"]],
   ["Choose your schedule",["Выбери срок","Elige el plazo"]],
@@ -228,7 +238,7 @@ const labels=new Map([
   ["Only the card link is copied. Testing links stay private.",["В ссылке только адрес карточки. Ссылки на тест останутся закрытыми.","Solo se copia el enlace de la ficha. Los enlaces de prueba siguen siendo privados."]],
   ["No open match for these filters.",["Нет подходящих тестов у партнёров. Попробуй другой срок или сбрось фильтры.","No hay pruebas de otros usuarios con estos filtros. Cambia el plazo o borra los filtros."]],
   ["No partner apps yet. Publish yours and share the link.",["Приложений партнёров пока нет. Добавь своё и поделись ссылкой.","Aún no hay apps de otros usuarios. Publica la tuya y comparte su enlace."]],
-  ["No partner apps yet. Invite a tester with your card link.",["Приложений партнёров пока нет. Пригласи тестировщика по ссылке на свою карточку.","Aún no hay apps de otros usuarios. Invita a alguien con el enlace de tu ficha."]],
+  ["No partner apps yet. Invite a tester with your card link.",["Партнёров пока нет. Поделись ссылкой на карточку.","Aún no hay apps de otros usuarios. Invita a alguien con el enlace de tu ficha."]],
   ["Only you see these management controls.",["Управление карточками доступно только тебе.","Solo tú puedes gestionar estas fichas."]],
   ["This app is no longer available.",["Это приложение больше недоступно.","Esta app ya no está disponible."]]
 ]);

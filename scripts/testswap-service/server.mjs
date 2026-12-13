@@ -126,7 +126,7 @@ app.post('/api/logout',auth,async(req,res)=>{
  res.json({ok:true});
 });
 app.delete('/api/me',auth,async(req,res)=>{await query('DELETE FROM ts_users WHERE id=$1',[req.uid]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
-app.get('/api/apps',auth,async(req,res)=>{
+async function partnerApps(req) {
  // An invitation can point to an older card. Keep the same catalog visibility and fields.
  const featured=uuid(req.query.app)?req.query.app:null;
  const data=await query(`
@@ -138,13 +138,28 @@ app.get('/api/apps',auth,async(req,res)=>{
    FROM ts_apps a JOIN ts_users u ON u.id=a.owner
    WHERE a.active AND a.owner<>$1
    ORDER BY (a.id=$2::uuid) DESC, a.created_at DESC LIMIT 100`,[req.uid,featured]);
- res.json(data.rows);
-});
-app.get('/api/my-apps',auth,async(req,res)=>res.json((await query('SELECT a.*,(SELECT count(DISTINCT t.tester)::int FROM ts_tests t WHERE t.app_id=a.id AND t.left_at IS NULL) AS assigned_count FROM ts_apps a WHERE a.owner=$1 ORDER BY a.created_at DESC LIMIT 100',[req.uid])).rows));
+ return data.rows;
+}
+app.get('/api/apps',auth,async(req,res)=>res.json(await partnerApps(req)));
+async function ownApps(req) {
+ return (await query(`
+   SELECT a.*,(SELECT count(DISTINCT t.tester)::int FROM ts_tests t WHERE t.app_id=a.id AND t.left_at IS NULL) AS assigned_count
+   FROM ts_apps a WHERE a.owner=$1 ORDER BY a.created_at DESC LIMIT 100`,[req.uid])).rows;
+}
+app.get('/api/my-apps',auth,async(req,res)=>res.json(await ownApps(req)));
 app.post('/api/apps',auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('INSERT INTO ts_apps(id,owner,name,description,kind,category,lang,group_url,opt_url,play_url,target,duration_days) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12 WHERE (SELECT count(*) FROM ts_apps WHERE owner=$2 AND active)<50 RETURNING *',[randomUUID(),req.uid,...v]);if(!r)return error(res,409,'app_limit');res.status(201).json(r)});
 app.patch('/api/apps/:id',idGuard,auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('UPDATE ts_apps SET name=$3,description=$4,kind=$5,category=$6,lang=$7,group_url=$8,opt_url=$9,play_url=$10,target=$11,duration_days=$12 WHERE id=$1 AND owner=$2 RETURNING *',[req.params.id,req.uid,...v]);if(!r)return error(res,404,'not_found');res.json(r)});
 app.delete('/api/apps/:id',idGuard,auth,async(req,res)=>{const r=await one('UPDATE ts_apps SET active=false WHERE id=$1 AND owner=$2 RETURNING id',[req.params.id,req.uid]);if(!r)return error(res,404,'not_found');res.json({ok:true})});
-app.get('/api/requests',auth,async(req,res)=>res.json((await query('SELECT r.*,a.name AS target_name,o.name AS own_name,s.display_name AS sender_name,t.display_name AS recipient_name FROM ts_requests r JOIN ts_apps a ON a.id=r.target_app LEFT JOIN ts_apps o ON o.id=r.own_app JOIN ts_users s ON s.id=r.sender JOIN ts_users t ON t.id=r.recipient WHERE sender=$1 OR recipient=$1 ORDER BY r.created_at DESC LIMIT 200',[req.uid])).rows));
+async function invitations(req) {
+ return (await query(`
+   SELECT r.*,a.name AS target_name,o.name AS own_name,s.display_name AS sender_name,t.display_name AS recipient_name
+   FROM ts_requests r
+   JOIN ts_apps a ON a.id=r.target_app LEFT JOIN ts_apps o ON o.id=r.own_app
+   JOIN ts_users s ON s.id=r.sender
+   JOIN ts_users t ON t.id=r.recipient
+   WHERE sender=$1 OR recipient=$1 ORDER BY r.created_at DESC LIMIT 200`,[req.uid])).rows;
+}
+app.get('/api/requests',auth,async(req,res)=>res.json(await invitations(req)));
 app.post('/api/requests',auth,async(req,res)=>{
  if(!contactValid(req.user.prometei_contact))return error(res,409,'prometei_contact_required');
  const {target_app,own_app}=req.body??{};if(!uuid(target_app)||own_app!=null&&!uuid(own_app))return error(res,400,'invalid_id');
@@ -172,7 +187,23 @@ app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
  await c.query("UPDATE ts_requests SET status=$2,accepted_at=CASE WHEN $2='accepted' THEN now() ELSE NULL END WHERE id=$1",[r.id,status]);await c.query('COMMIT');res.json({ok:true});
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
 });
-app.get('/api/tests',auth,async(req,res)=>res.json((await query("SELECT t.*,a.name,a.kind,a.owner,a.group_url,a.opt_url,a.play_url,u.display_name AS tester_name, COALESCE((SELECT json_agg(json_build_object('day',n.day,'body',n.body,'recorded_at',n.recorded_at) ORDER BY n.day) FROM ts_notes n WHERE n.test_id=t.id),'[]'::json) AS notes FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id JOIN ts_users u ON u.id=t.tester WHERE t.tester=$1 OR a.owner=$1 ORDER BY t.id LIMIT 200",[req.uid])).rows));
+async function testsForUser(req) {
+ return (await query(`
+   SELECT t.*,a.name,a.kind,a.owner,a.group_url,a.opt_url,a.play_url,u.display_name AS tester_name,
+    COALESCE((SELECT json_agg(json_build_object('day',n.day,'body',n.body,'recorded_at',n.recorded_at) ORDER BY n.day) FROM ts_notes n WHERE n.test_id=t.id),'[]'::json) AS notes
+   FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id
+   JOIN ts_users u ON u.id=t.tester
+   WHERE t.tester=$1 OR a.owner=$1 ORDER BY t.id LIMIT 200`,[req.uid])).rows;
+}
+app.get('/api/tests',auth,async(req,res)=>res.json(await testsForUser(req)));
+// Same authenticated queries as the four list routes. One round trip and one session lookup.
+app.get('/api/workspace',auth,async(req,res)=>{
+ const [apps,requests,own,tests]=await Promise.all([
+  partnerApps(req),invitations(req),ownApps(req),testsForUser(req)
+ ]);
+ res.json({user:req.user,apps,requests,own,tests});
+});
+
 app.post('/api/tests/:id/join',idGuard,auth,async(req,res)=>{if(req.body?.confirmed!==true)return error(res,400,'confirmation_required');const r=await one('UPDATE ts_tests SET joined_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NULL AND left_at IS NULL RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_join');res.json(r)});
 app.post('/api/tests/:id/leave',idGuard,auth,async(req,res)=>{const r=await one('UPDATE ts_tests SET left_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NOT NULL AND left_at IS NULL RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_leave');res.json(r)});
 app.put('/api/tests/:id/notes',idGuard,auth,async(req,res)=>{

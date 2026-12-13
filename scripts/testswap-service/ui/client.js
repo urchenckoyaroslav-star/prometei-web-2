@@ -1,3 +1,22 @@
+const root=document.documentElement;
+const deviceTheme=window.matchMedia('(prefers-color-scheme: dark)');
+const compact=window.matchMedia('(max-width: 720px)');
+let preference;
+try {preference=localStorage.getItem('testswap.theme');} catch {}
+function paintTheme() {
+  const dark=preference?preference==='dark':deviceTheme.matches;
+  root.dataset.theme=dark?'dark':'light';
+  document.querySelector('meta[name="theme-color"]').content=dark?'#111323':'#f7f8fc';
+  el('theme').setAttribute('aria-pressed',String(dark));
+}
+el('theme').onclick=()=>{
+  preference=root.dataset.theme==='dark'?'light':'dark';
+  try {localStorage.setItem('testswap.theme',preference);} catch {}
+  paintTheme();
+};
+deviceTheme.addEventListener?.('change',paintTheme);
+paintTheme();
+
 const views={browse:'discovery',mine:'mine',tests:'tests-screen',inbox:'inbox',contact:'contact-screen',editor:'editor'};
 const navigation=[
   ['browse','Catalog','<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>'],
@@ -45,12 +64,18 @@ function translateUI() {
   el('home').href='/pilot?lang='+lang;
   el('official').href='https://prometei-web-2.onrender.com/'+(lang==='en'?'':lang+'/')+'testswap/';
   el('guide-start').href=el('enter').href='/auth/prometei?start=1&lang='+lang+'&next=browse';
-  el('headline').textContent=tr(me?'Find a testing partner':invite?'You’re invited to test':'Swap app tests');
-  el('lead').textContent=tr(me?'How many days can you test? See open apps that fit your schedule.':invite?
-    'Sign in to see the app and decide whether to test it.':
-    'Try another developer’s Android app and get feedback on yours. How many days can you test?');
+  adaptHeadings();
   updatePlan();
 }
+function adaptHeadings() {
+  const small=compact.matches;
+  el('catalog-heading').textContent=tr(small?'Catalog':'App catalog');
+  el('headline').textContent=tr(me?(small?'Days available':'Find a testing partner'):invite?'You’re invited to test':'Swap app tests');
+  el('lead').textContent=tr(me?(small?'How many days do you have?':'How many days can you test? See open apps that fit your schedule.'):invite?
+    'Sign in to see the app and decide whether to test it.':
+    'Try another developer’s Android app and get feedback on yours. How many days can you test?');
+}
+compact.addEventListener?.('change',adaptHeadings);
 el('language').onchange=()=>{
   lang=el('language').value;
   const url=new URL(location.href);
@@ -128,12 +153,14 @@ function showSignIn() {
 }
 async function refresh(redraw=true) {
   const serial=++generation;
-  const user=me;
-  const [apps,requests,own,tests]=await Promise.all([
-    api('/api/apps'+(invite?'?app='+encodeURIComponent(invite):'')),
-    api('/api/requests'),api('/api/my-apps'),api('/api/tests')
-  ]);
-  if (serial!==generation || !me || me!==user) return false;
+  const {user,apps,requests,own,tests}=await api('/api/workspace'+(invite?'?app='+encodeURIComponent(invite):''));
+  if (serial!==generation) return false;
+  if (me && user.id!==me.id) {
+    showSignIn();
+    location.reload();
+    return false;
+  }
+  me=user;
   cachedApps=apps;myApps=own;liveTests=tests;liveRequests=requests;
   matches.clear();
   for (const r of requests) {
@@ -165,7 +192,6 @@ async function start() {
   el('retry').hidden=true;
   el('loading').textContent=tr('Checking your session…');
   try {
-    me=await api('/api/me');
     if(!await refresh(false))return;
     memberMode(true);
     renderProfile(true);
@@ -189,5 +215,5 @@ async function start() {
   }
 }
 el('retry').onclick=start;
-translateUI();
-start();
+if (document.body.dataset.guest==='true') showSignIn();
+else {translateUI();start();}
