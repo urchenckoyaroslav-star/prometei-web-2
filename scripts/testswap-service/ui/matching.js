@@ -29,7 +29,7 @@ function testProgress(t, now = Date.now()) {
   const started = Number.isFinite(start);
   const endedEarly = Number.isFinite(left) && (!started || left < start + duration * DAY);
   const elapsed = started ? Math.min(duration, Math.max(0, Math.floor(((endedEarly ? left : now) - start) / DAY))) : 0;
-  const state = endedEarly ? 'left' : !started ? 'waiting' : elapsed >= duration ? 'complete' : 'active';
+  const state = endedEarly ? (started ? 'left' : 'cancelled') : !started ? 'waiting' : elapsed >= duration ? 'complete' : 'active';
   const today = state === 'active' && now >= start ? elapsed + 1 : 0;
   return {state, elapsed, today, start, left};
 }

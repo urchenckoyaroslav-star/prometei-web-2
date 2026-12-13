@@ -205,7 +205,7 @@ app.get('/api/workspace',auth,async(req,res)=>{
 });
 
 app.post('/api/tests/:id/join',idGuard,auth,async(req,res)=>{if(req.body?.confirmed!==true)return error(res,400,'confirmation_required');const r=await one('UPDATE ts_tests SET joined_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NULL AND left_at IS NULL RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_join');res.json(r)});
-app.post('/api/tests/:id/leave',idGuard,auth,async(req,res)=>{const r=await one('UPDATE ts_tests SET left_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NOT NULL AND left_at IS NULL RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_leave');res.json(r)});
+app.post('/api/tests/:id/leave',idGuard,auth,async(req,res)=>{const r=await one('UPDATE ts_tests SET left_at=now() WHERE id=$1 AND tester=$2 AND left_at IS NULL AND (joined_at IS NULL OR now() < joined_at + duration_days * interval \'24 hours\') RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_leave');res.json(r)});
 app.put('/api/tests/:id/notes',idGuard,auth,async(req,res)=>{
  const n=Number(req.body?.day),body=req.body?.body;if(!Number.isInteger(n)||n<1||n>20||!val(body,10,1500))return error(res,400,'invalid_note');
  const t=await one('SELECT joined_at,left_at,duration_days FROM ts_tests WHERE id=$1 AND tester=$2',[req.params.id,req.uid]);if(!t?.joined_at)return error(res,409,'not_joined');
