@@ -127,6 +127,7 @@
         <h2 id="catalog-heading">App catalog</h2>
         <button class="primary new" type="button"><span aria-hidden="true">＋</span> Add app</button>
       </div>
+      <p id="catalog-guide" class="swap-muted">To find testers, add your app and share its card. To swap tests, open a partner’s app and offer yours in return. You can also volunteer without an app.</p>
       <div class="tools">
         <label class="search">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/></svg>
@@ -155,10 +156,10 @@
   <section id="editor" class="narrow" hidden>
     <div class="head"><h1 id="editor-title"></h1><button id="cancel-edit">Cancel</button></div>
     <form id="publish" class="panel">
-      <label>Google Play listing<input name="play" type="url" placeholder="https://play.google.com/store/apps/details?id=…" maxlength="1000" required></label>
+      <label>Google Play listing<input name="play" type="url" placeholder="https://play.google.com/store/apps/details?id=…" maxlength="1000" required><small>Use the app’s Google Play store URL, not the Play Console page.</small></label>
       <div class="pair"><label>App name<input name="name" required minlength="2" maxlength="70"></label>
       <label>Release type<select name="kind" id="kind"><option value="closed">Closed testing</option><option value="prod">Production</option></select></label></div>
-      <label>Description<textarea name="description" required minlength="10" maxlength="700"></textarea></label>
+      <label>Description<textarea name="description" required minlength="10" maxlength="700"></textarea><small>Tell testers what to try and what feedback would help you.</small></label>
       <label id="testing-url">Closed testing opt-in link<input name="opt" type="url" maxlength="1000"><small>Check this link in Google Play Console before publishing.</small></label>
       <label id="group-url">Google Groups link (optional)<input name="group" type="url" maxlength="1000" placeholder="https://groups.google.com/g/…"></label>
       <div class="pair"><label>Tester goal<input name="target" type="number" min="1" max="50" value="12" required></label><label>Testing duration (days)<input name="duration_days" type="number" min="1" max="20" value="14" required></label></div>

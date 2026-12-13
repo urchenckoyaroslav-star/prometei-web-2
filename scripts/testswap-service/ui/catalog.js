@@ -132,7 +132,13 @@ function partnerActions(box,app) {
       if (!select.value) {status('Select your app for mutual testing.');select.focus();return;}
       await sendOffer(app,select.value);
     }).className='primary';
-  } else button(box,'Add app',()=>editApp());
+  } else {
+    add(box,'p',tr(activeMine().length
+      ?'None of your apps has an open tester spot. You can still volunteer.'
+      :'No app to offer? Volunteer to test, or add your app to request a swap.'
+    )).className='swap-muted';
+    button(box,'Add app',()=>editApp());
+  }
   button(box,'Volunteer to test',()=>sendOffer(app,null)).className=mine.length?'':'primary';
 }
 function openApp(app,own,selected) {
@@ -206,9 +212,14 @@ function renderCatalog() {
   el('catalog-count').textContent=tr('Partner apps')+' · '+list.length;
   for(const app of list.slice(0,visible)) card(root,app);
   el('more').hidden=list.length<=visible;
-  if (!list.length && !mine.length) {
-    if (filtered) el('catalog-count').textContent=tr('No matching apps');
-    else empty(root,'No partner apps yet. Publish yours and share the link.','Add app',()=>editApp());
+  if (!list.length) {
+    if (filtered) {
+      if (!mine.length) el('catalog-count').textContent=tr('No matching apps');
+      empty(root,'No open match for these filters.','Reset filters',()=>{
+        resetFilters();
+        el('search').focus();
+      });
+    } else if (!mine.length) empty(root,'No partner apps yet. Publish yours and share the link.','Add app',()=>editApp());
   }
   shelf.hidden=!mine.length;
   shelf.classList.toggle('solo',!list.length);
