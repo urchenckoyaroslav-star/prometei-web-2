@@ -259,23 +259,24 @@ function renderTests() {
     const own=t.tester===me.id, duration=daysOf(t), notes=t.notes || [];
     const {state,today,start,left,elapsed}=testProgress(t);
     const started=Number.isFinite(start);
-    const labels={waiting:'Waiting for participation',active:'Test in progress',complete:'Test period completed',left:'Participation ended early'};
+    const labels={waiting:'Waiting for participation',active:'Test in progress',complete:'Test period completed',left:'Participation ended early',cancelled:'Cancelled before starting'};
     add(row,'p',(own?tr('You are the tester'):tr('Tester: ')+t.tester_name)+' · '+tr(labels[state]));
     add(row,'p',elapsed+' / '+duration+' '+tr('elapsed days')+' · '+tr('Reports recorded: ')+notes.length);
     if (started) add(row,'small',tr('Test starts: ')+dates.format(start)+' · '+(state==='left'?tr('Left on: ')+dates.format(left):tr('Planned end: ')+dates.format(start+duration*DAY)));
+    else if (state==='cancelled') add(row,'small',tr('Cancelled on: ')+dates.format(left));
     if (started && own && state==='active') add(row,'small',tr('Each test day lasts 24 hours from the time you confirmed participation.'));
     const days=group(row,'days');
     for (let d=1; d<=duration; d++) {
       const cell=add(days,'span',String(d));
       const noted=notes.some(n=>Number(n.day)===d);
       cell.className=(noted?'noted':d<=elapsed?'elapsed':'')+(d===today?' today':'');
-      const label=tr(noted?'Report recorded':d===today?'Today':d<=elapsed?'Day elapsed':state==='left'?'Test ended before this day':'Upcoming day');
+      const label=tr(noted?'Report recorded':d===today?'Today':d<=elapsed?'Day elapsed':state==='cancelled'?'Test was not started':state==='left'?'Test ended before this day':'Upcoming day');
       cell.title=label;
       if (noted) cell.append(' ✓');
       if (started) add(cell,'small',short.format(start+(d-1)*DAY));
       cell.setAttribute('aria-label',cell.textContent+' · '+label);
     }
-    if (own) {
+    if (own && state!=='cancelled') {
       if (t.kind==='closed') add(row,'p',tr('1. Join the tester group if required. 2. Join the test via the opt-in link. 3. Install or update the app from Google Play.'));
       const links=group(row,'','details');
       links.open=state==='waiting';
@@ -286,6 +287,12 @@ function renderTests() {
         await api('/api/tests/'+encodeURIComponent(t.id)+'/join','POST',{confirmed:true});
         await refresh();
       }).className='primary';
+      if (state==='waiting') button(row,'Cancel participation',async()=>{
+        if (!confirm(tr('Cancel your participation before starting? This does not cancel your partner’s test.'))) return;
+        await api('/api/tests/'+encodeURIComponent(t.id)+'/leave','POST',{});
+        await refresh();
+        status('Participation cancelled.');
+      });
       if (state==='active' || state==='complete') {
         const journal=group(row,'journal');
         const day=add(journal,'select','');
@@ -335,7 +342,7 @@ function renderInbox(){
   const exchange=add(row,'div','');exchange.className='swap-exchange';const mine=add(exchange,'div','');add(mine,'small',tr('You test'));add(mine,'strong',(outgoing?request.target_name:request.own_name)||tr('No app to test in this direction.'));const partner=add(exchange,'div','');add(partner,'small',tr('Partner tests'));add(partner,'strong',(outgoing?request.own_name:request.target_name)||tr('No app to test in this direction.'));
   if(request.status==='pending'){const controls=add(row,'div','');controls.className='swap-response';const respond=async next=>{if(next==='accepted'&&!me.prometei_contact){pendingResponse=true;showScreen('contact');status('Save your PROMETEI contact first.');return}await api('/api/requests/'+encodeURIComponent(request.id)+'/respond','POST',{status:next});await refresh();openInbox(next==='accepted'?'accepted':'history');status(next==='accepted'?'Accepted. Your links are ready.':'Invitation updated.')};if(outgoing){add(row,'p',tr('Waiting for acceptance. Testing links stay private until then.'));button(controls,'Withdraw',()=>respond('withdrawn'))}else{button(controls,mutual?'Accept mutual testing':'Accept invitation',()=>respond('accepted')).className='swap-primary';button(controls,'Decline',()=>respond('declined'))}}
   if(request.status==='accepted'){
-   const mineTest=liveTests.find(t=>t.request_id===request.id&&t.tester===me.id);if(mineTest)testingLinks(row,mineTest);else add(row,'p',tr('No app to test in this direction.'));
+   const mineTest=liveTests.find(t=>t.request_id===request.id&&t.tester===me.id);if(mineTest){const {state}=testProgress(mineTest);if(state==='cancelled'||state==='left')add(row,'p',tr(state==='cancelled'?'Cancelled before starting':'Participation ended early'));else testingLinks(row,mineTest)}else add(row,'p',tr('No app to test in this direction.'));
    const details=add(row,'div','');button(row,'Show partner contact',async()=>{const partner=await api('/api/requests/'+encodeURIComponent(request.id)+'/contact');details.replaceChildren();if(!partner.prometei_contact){details.textContent=tr('Your partner has no saved contact.');return}contactBlock(details,partner.prometei_contact,'Partner contact in PROMETEI')})
   }
  }
