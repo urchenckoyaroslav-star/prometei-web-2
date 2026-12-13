@@ -212,21 +212,43 @@
     </div>
     <p class="thanks" data-copy="supportThanks"></p>
   </div>
-  <div class="wallet">
-    <div class="wallet-body">
-      <div class="wallet-info">
-        <h3 data-copy="supportWallet"></h3>
-        <p data-copy="supportScan"></p>
+  <div class="support-methods">
+    <section class="paypal" aria-labelledby="paypal-title">
+      <div class="paypal-head">
+        <h3 id="paypal-title" lang="en">Pay<span>Pal</span></h3>
+        <p data-copy="paypalHint"></p>
       </div>
-      <img width="148" height="148" alt="QR · TRON" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABPUlEQVR42u3a204DMQxF0fP/P21UJbZPPBOVR5D2gCpIV19GNr4Mit9cQqFQqL+ptK460+fbT1Gn2rfu8/YyslPUU2mB/UuEn6KuSutgvYn6pjL88h6jbmq/2g+65jYq//6Pr0vtQFn5XJ8J6d6boLyK5oFUWYwaaidsNRuybk2op6rUzZKgHZKasYrKKlqdRqji0KIS5VWhWrOw5lZxdh0oS9BsaKNvZw+eKJ37ib6ZVhCkM2tRxxTQbcdO2phbDJR3acrAq2gcbQlqvGQI7ioRMwpRNjV1958DeW01UENlEU1TW9g5NaHOrY8NBsceG/U+lfcIoE5k1FC133nZKgbqqY6GTf1cRK+7R1Ttp1UFtC7UXfkztzxA3VU/C8kioUC9KFu9jicjQj2Vega3vI14rR0o/vMGhUL9Q/UDB8SUBKT19joAAAAASUVORK5CYII=">
-    </div>
-    <code id="donation-address">TMGRFJKH851fjYZB6RmJSXKhsnDBq5gkGr</code>
-    <button id="donation-copy" type="button">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
-      <span data-copy="supportCopy"></span>
-    </button>
-    <p id="donation-feedback" role="status"></p>
-    <small data-copy="supportNote"></small>
+      <div class="paypal-recipient">
+        <code id="paypal-address" dir="ltr" translate="no">yuryar38@gmail.com</code>
+        <button id="paypal-copy" type="button" aria-label="Copy PayPal email">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
+          <span data-copy="paypalCopy"></span>
+        </button>
+      </div>
+      <a id="paypal-donate" class="btn" href="https://www.paypal.com/donate/?business=yuryar38%40gmail.com&amp;item_name=TestSwap%20by%20PROMETEI" target="_blank" rel="noopener noreferrer">
+        <span data-copy="paypalDonate"></span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </a>
+      <p id="paypal-feedback" role="status"></p>
+    </section>
+    <section class="wallet" aria-labelledby="tron-title">
+      <div class="wallet-body">
+        <div class="wallet-info">
+          <h3 id="tron-title"><svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M3 3 23.5 7.5 29 13 14 30Z M3 3 18 14 23.5 7.5 M14 30 18 14 29 13 M3 3 29 13"/>
+          </svg>TRON</h3>
+          <p data-copy="supportScan"></p>
+        </div>
+        <img width="148" height="148" alt="QR · TRON" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABPUlEQVR42u3a204DMQxF0fP/P21UJbZPPBOVR5D2gCpIV19GNr4Mit9cQqFQqL+ptK460+fbT1Gn2rfu8/YyslPUU2mB/UuEn6KuSutgvYn6pjL88h6jbmq/2g+65jYq//6Pr0vtQFn5XJ8J6d6boLyK5oFUWYwaaidsNRuybk2op6rUzZKgHZKasYrKKlqdRqji0KIS5VWhWrOw5lZxdh0oS9BsaKNvZw+eKJ37ib6ZVhCkM2tRxxTQbcdO2phbDJR3acrAq2gcbQlqvGQI7ioRMwpRNjV1958DeW01UENlEU1TW9g5NaHOrY8NBsceG/U+lfcIoE5k1FC133nZKgbqqY6GTf1cRK+7R1Ttp1UFtC7UXfkztzxA3VU/C8kioUC9KFu9jicjQj2Vega3vI14rR0o/vMGhUL9Q/UDB8SUBKT19joAAAAASUVORK5CYII=">
+      </div>
+      <code id="donation-address">TMGRFJKH851fjYZB6RmJSXKhsnDBq5gkGr</code>
+      <button id="donation-copy" type="button">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
+        <span data-copy="supportCopy"></span>
+      </button>
+      <p id="donation-feedback" role="status"></p>
+      <small data-copy="supportNote"></small>
+    </section>
   </div>
 </section>
 <footer class="wrap">

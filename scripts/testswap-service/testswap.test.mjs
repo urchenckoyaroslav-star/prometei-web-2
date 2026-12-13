@@ -55,3 +55,30 @@ test('the donation QR remains paired to the original TRON address',()=>{
   assert.equal(address,'TMGRFJKH851fjYZB6RmJSXKhsnDBq5gkGr');
   assert.equal(createHash('sha256').update(Buffer.from(qr,'base64')).digest('hex'),'014b9d3744e7cda4433ee5a927ba40b0384b4d865e3c52e5061085befb176459');
 });
+
+test('PayPal opens the displayed recipient with no predefined amount or recurring payment',()=>{
+  const address=pilotPage.match(/<code id="paypal-address"[^>]*>([^<]+)<\/code>/)[1];
+  const link=pilotPage.match(/<a id="paypal-donate"[^>]*>/)[0];
+  const url=new URL(link.match(/href="([^"]+)"/)[1].replaceAll('&amp;','&'));
+  assert.equal(address,'yuryar38@gmail.com');
+  assert.equal(url.origin+url.pathname,'https://www.paypal.com/donate/');
+  assert.deepEqual([...url.searchParams],[['business',address],['item_name','TestSwap by PROMETEI']]);
+  assert.match(link,/target="_blank" rel="noopener noreferrer"/);
+});
+
+test('all support text is present in English, Russian and Spanish',()=>{
+  const strings=readFileSync(new URL('./ui/i18n.js',import.meta.url),'utf8');
+  const document={createTreeWalker:()=>({nextNode:()=>false}),querySelectorAll:()=>[]};
+  const dictionaries=vm.runInNewContext(strings+'\n({copy,labels,languages})',
+    {location:{search:'?lang=en'},URLSearchParams,document,NodeFilter:{SHOW_TEXT:4}});
+  const section=pilotPage.split('<section id="support"')[1].split('<footer')[0];
+  assert.deepEqual([...dictionaries.languages],['en','ru','es']);
+  for (const [,key] of section.matchAll(/data-copy="([^"]+)"/g)) {
+    const translations=dictionaries.copy[key];
+    assert.equal(translations?.length,3,key);
+    assert.ok(translations.every(text=>text.trim()),key);
+  }
+  for(const key of ['Copy PayPal email','PayPal email copied.','Select and copy this address manually.']) {
+    assert.equal(dictionaries.labels.get(key)?.length,2,key);
+  }
+});

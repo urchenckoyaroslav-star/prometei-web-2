@@ -375,7 +375,7 @@ footer a {color:#4b4d72}
 .give {display:inline-flex;min-height:42px;align-items:center;justify-content:center;gap:6px;padding:8px 12px;font-size:.9rem;font-weight:680;text-decoration:none;color:#a52b54;background:#ffe9ef;border-radius:14px}
 .give .icon {width:18px;fill:#f66587;stroke:#b02a57}
 .give:hover {background:#ffd7e5}
-#support {margin-top:38px;scroll-margin-top:20px;display:grid;grid-template-columns:1.28fr 1fr;gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(24px,3vw,44px);border-radius:26px;border:1px solid #f2ccd3;background:radial-gradient(ellipse at 85% 10%,#ffd9b1,transparent 53%),linear-gradient(125deg,#fff2ed,#ffebf3)}
+#support {margin-top:38px;scroll-margin-top:20px;display:grid;grid-template-columns:1.16fr 1fr;gap:clamp(22px,3.8vw,58px);align-items:center;padding:clamp(24px,3vw,44px);border-radius:26px;border:1px solid #f2ccd3;background:radial-gradient(ellipse at 85% 10%,#ffd9b1,transparent 53%),linear-gradient(125deg,#fff2ed,#ffebf3)}
 #support:focus {outline:none}
 .byline,.purpose,.wallet-body {display:flex;gap:14px;align-items:center}
 .byline {gap:10px;font-size:.76rem;letter-spacing:.07em;color:#a02e50;font-weight:750;text-transform:uppercase}
@@ -387,27 +387,51 @@ footer a {color:#4b4d72}
 .purpose .icon {background:#fff;border:1px solid #f3d0d8;border-radius:13px;color:#ab3459;padding:9px;width:42px;height:42px}
 .purpose p,.wallet-info p {font-size:.925rem;margin-top:5px}
 .thanks {margin-top:18px;font-weight:600;font-size:.9rem}
-.wallet {border-radius:21px;padding:clamp(16px,2vw,26px);background:#fff;box-shadow:0 6px 25px #79365310;border:1px solid #f1d4dd}
+.support-methods {display:grid;gap:14px}
+.support-methods>section {padding:clamp(17px,1.6vw,24px);border-radius:21px;background:#fff;box-shadow:0 6px 25px #79365310;border:1px solid #f1d4dd}
+.support-methods .paypal {background:linear-gradient(118deg,#fff 32%,#f1f7ff);border-color:#d6dfef}
+.paypal-head,.paypal-recipient {display:flex;align-items:center;gap:8px 14px;justify-content:space-between;flex-wrap:wrap}
+#support #paypal-title {font:bold italic 1.56rem/1.15 Arial,sans-serif;letter-spacing:-.055em;color:#003087}
+#paypal-title span {color:#0079bd}
+#support .paypal-head p {font-size:.875rem;color:#475674}
+.paypal-recipient {background:#edf3ff;border-radius:12px;padding:3px 4px 3px 13px;margin:15px 0 10px;gap:4px}
+#paypal-address {font-family:inherit;line-height:1.45;font-size:.96rem;font-weight:600;background:none;color:#122953;padding:0}
+#paypal-copy {color:#1645a5;background:none;border:0;min-height:44px;padding:8px 10px;font-size:.85rem;border-radius:9px}
+#paypal-copy:hover {background:#d6e5ff}
+#paypal-copy .icon,#paypal-donate .icon {width:18px;height:18px}
+#paypal-donate,#donation-copy {width:100%;border:0;padding:13px 8px;min-height:48px;font-size:1rem}
+#paypal-donate {background:#ffce39;color:#10234e}
+#paypal-donate:hover {background:#ffdb6e}
 .wallet-body {justify-content:space-between}
-#support .wallet-info h3 {font-size:1.28rem}
-.wallet img {width:clamp(111px,11vw,148px);height:auto;flex:none;display:block;image-rendering:pixelated;background:white;border-radius:9px;color-scheme:only light}
-#donation-address {font-size:clamp(.8rem,1.1vw,.94rem);padding:12px 7px;margin:14px 0 10px;text-align:center;color:#3b2741;background:#faf0f4;line-break:anywhere}
-#donation-copy {width:100%;border:0;background:#bc2951;color:white;padding:14px 9px;font-size:1rem}
+#support #tron-title {display:flex;align-items:center;font-size:1.16rem;gap:8px;letter-spacing:.04em}
+#tron-title svg {width:26px;fill:none;stroke:#d82947;stroke-width:1.9;stroke-linejoin:round}
+.wallet img {width:111px;height:auto;flex:none;display:block;image-rendering:pixelated;background:white;border-radius:9px;color-scheme:only light}
+#donation-address {font-size:clamp(.8rem,1.1vw,.94rem);padding:10px 4px;margin:12px 0 10px;text-align:center;color:#3b2741;background:#faf0f4;line-break:anywhere}
+#donation-copy {background:#bc2951;color:white}
 #donation-copy:hover {background:#9b1d41}
 .wallet small {display:block;margin-top:10px;font-size:.81rem;text-align:center}
-#support #donation-feedback:not(:empty) {font-weight:640;text-align:center;color:#106e48;margin-top:10px}
+#support [role=status]:not(:empty) {font-weight:640;text-align:center;color:#106e48;font-size:.88rem;margin-top:10px}
 [data-theme=dark] .give {background:#45273d;color:#ffb5ce}
 [data-theme=dark] .give .icon {stroke:#f988a8;fill:#f988a8}
 [data-theme=dark] .give:hover {background:#643150}
 [data-theme=dark] #support {background:radial-gradient(ellipse at 84% 8%,#733b50,transparent 56%),linear-gradient(118deg,#2b2036,#462039);border-color:#724459}
 [data-theme=dark] #support :is(p,small) {color:#ecd9e4}
 [data-theme=dark] #support .byline {color:#ffc0d3}
-[data-theme=dark] .wallet {background:#231b31;border-color:#815672}
+[data-theme=dark] .support-methods .wallet {background:#231b31;border-color:#815672}
+[data-theme=dark] #tron-title svg {stroke:#ff8ca7}
+[data-theme=dark] .support-methods .paypal {background:linear-gradient(125deg,#1a213a,#202743);border-color:#536184}
+[data-theme=dark] #support #paypal-title {color:#f3f6ff}
+[data-theme=dark] #paypal-title span {color:#75ccff}
+[data-theme=dark] #support .paypal-head p {color:#d0daf4}
+[data-theme=dark] .paypal-recipient {background:#2d395b}
+[data-theme=dark] #paypal-address {color:#f4f7ff}
+[data-theme=dark] #paypal-copy {color:#b8d9ff}
+[data-theme=dark] #paypal-copy:hover {background:#3d507c}
 [data-theme=dark] .purpose .icon {background:#482a46;border-color:#76415d;color:#ffacca}
 [data-theme=dark] #donation-address {background:#3b2741;color:#ffedf5}
 [data-theme=dark] #donation-copy {background:#ffa5c0;color:#3b1326}
 [data-theme=dark] #donation-copy:hover {background:#ffc2d5}
-[data-theme=dark] #support #donation-feedback:not(:empty) {color:#90f3cc}
+[data-theme=dark] #support [role=status]:not(:empty) {color:#90f3cc}
 [data-theme=dark] .steps li:first-child b {color:#d8cdff}
 [data-theme=dark] .cardfoot button.match {background:var(--accent);color:#17182b}
 [data-theme=dark] #archive .card {background:#1c1d33}
@@ -428,10 +452,15 @@ footer a {color:#4b4d72}
 }
 @media (max-width:570px) {
   #support {padding:20px 15px 15px;border-radius:20px;margin-top:26px}
-  .wallet {display:block;padding:14px}
+  .support-methods>section {padding:14px;border-radius:16px}
+  .wallet {display:block}
   .wallet-body {display:flex}
   .wallet img {width:111px}
-  #support .wallet-info h3 {font-size:1rem}
+  #support #tron-title {font-size:1.02rem}
+  #support .paypal-head p {font-size:.825rem}
+  .paypal-head {gap:6px 9px}
+  #support #paypal-title {font-size:1.35rem}
+  #paypal-donate,#donation-copy {font-size:.94rem}
   .wallet-info p {font-size:.8rem}
   #donation-address {font-size:clamp(.66rem,3.1vw,.86rem);padding:10px 3px}
   .purpose {gap:10px;margin-top:15px}
@@ -439,6 +468,10 @@ footer a {color:#4b4d72}
   .byline {font-size:.66rem}
   .appeal>p,.purpose p {font-size:.91rem}
   .topbar {gap:3px}
+}
+@media (max-width:439px),(min-width:851px) and (max-width:960px) {
+  #paypal-copy span {display:none}
+  #paypal-copy {width:44px}
 }
 @media (max-width:370px) {
   .brand svg {width:29px}

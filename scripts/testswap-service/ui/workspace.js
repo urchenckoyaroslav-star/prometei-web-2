@@ -118,23 +118,34 @@ function renderProfile(reset=false) {
 }
 el('session-copy').onclick=()=>copyText(me.prometei_id,'ID copied',el('session-panel'));
 el('copy-me').onclick=()=>copyText(me.prometei_contact,'Address copied.',el('contact'));
-let feedbackTimer;
-el('donation-copy').onclick=async()=>{
-  const code=el('donation-address'), feedback=el('donation-feedback');
-  clearTimeout(feedbackTimer);
-  try {
-    await navigator.clipboard.writeText(code.textContent.trim());
-    feedback.textContent='✓ '+tr('Address copied.');
-  } catch {
-    const range=document.createRange();
-    range.selectNodeContents(code);
-    const selection=getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    feedback.textContent=tr('Select and copy this address manually.');
-  }
-  feedbackTimer=setTimeout(()=>{feedback.textContent='';},5500);
-};
+// Only the last copied destination can be in the clipboard.
+let activeSupportCopy;
+function bindSupportCopy(method, message) {
+  const code=el(method+'-address'), feedback=el(method+'-feedback');
+  let timer;
+  el(method+'-copy').onclick=async()=>{
+    const attempt=Symbol();
+    activeSupportCopy=attempt;
+    clearTimeout(timer);
+    for (const node of document.querySelectorAll('#support [role=status]')) node.textContent='';
+    try {
+      await navigator.clipboard.writeText(code.textContent.trim());
+      if (attempt!==activeSupportCopy) return;
+      feedback.textContent='✓ '+tr(message);
+    } catch {
+      if (attempt!==activeSupportCopy) return;
+      const range=document.createRange();
+      range.selectNodeContents(code);
+      const selection=getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      feedback.textContent=tr('Select and copy this address manually.');
+    }
+    timer=setTimeout(()=>{feedback.textContent='';},5500);
+  };
+}
+bindSupportCopy('paypal','PayPal email copied.');
+bindSupportCopy('donation','Address copied.');
 el('contact').onsubmit=action(el('contact').querySelector('button'),async()=>{
   const result=await api('/api/me/prometei-contact','PUT',{
     code:el('code').value.trim(),catalog_visible:el('contact-visible').checked
