@@ -1,9 +1,9 @@
 // Quick ID authenticates the website account; v167 additionally proves the messenger contact.
 // The public address is derived from the messenger public key and is never trusted as free text.
-import {readFileSync} from 'node:fs';
+import {pilotPage} from './page.mjs';
 import QRCode from 'qrcode';
 import {createHash,randomBytes,randomUUID,createPublicKey,verify} from 'node:crypto';
-const pilotPage = readFileSync(new URL('./testswap-pilot.html', import.meta.url), 'utf8');
+
 const token=()=>randomBytes(32).toString('base64url');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const validToken=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{43}$/.test(s);

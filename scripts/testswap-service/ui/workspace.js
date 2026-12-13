@@ -1,0 +1,314 @@
+const el = id => document.getElementById(id);
+const form = el('publish');
+const modal = el('detail');
+let me = null, cachedApps = [], myApps = [], liveTests = [], liveRequests = [];
+let currentView = 'browse', inboxMode = 'incoming', pendingOffer = null, pendingResponse = false;
+let editing = null, signingOut = false, generation = 0;
+let timeout;
+function status(message) {
+  clearTimeout(timeout);
+  const node = modal.open ? el('detail-status') : el('status');
+  node.textContent = tr(message);
+  if (message) timeout = setTimeout(() => { node.textContent=''; }, 6500);
+}
+const errors = {
+  prometei_contact_required: 'Save your PROMETEI contact first.',
+  partner_contact_required: 'Your partner needs to save their PROMETEI contact.',
+  duplicate_request: 'An invitation already exists.',
+  invalid_app: 'Check the app details and Google Play links.',
+  app_inactive: 'An app in this invitation is no longer available.',
+  request_limit: 'You have reached today’s invitation limit.',invalid_prometei_contact:'Invalid contact code. Use 0x followed by 64 hexadecimal characters.',app_limit:'You have reached the app limit.',not_found:'This action is not available.',cannot_join:'This action is not available.',cannot_leave:'This action is not available.',not_joined:'Confirm actual participation first.',confirmation_required:'Confirm actual participation first.',future_day:'The note is for a future day.',verified_contact_readonly:'A verified contact cannot be replaced manually. Sign in with PROMETEI or remove it first.',tester_goal_reached:'Tester goal reached.',tester_already_assigned:'Tester already assigned.'
+};
+async function api(path, method = 'GET', body) {
+  const options = {method};
+  if (method==='GET' && typeof AbortSignal!=='undefined' && typeof AbortSignal.timeout==='function') options.signal=AbortSignal.timeout(30000);
+  if (body !== undefined) {
+    options.headers = {'Content-Type': 'application/json'};
+    options.body = JSON.stringify(body);
+  }
+  let response;try{response=await fetch(path, options)}catch{throw new Error('No connection. Try again.')}
+  if (response.status===401) throw Object.assign(new Error('Sign in'),{status:401});
+  const result = await response.json().catch(() => {throw new Error('Request failed. Try again.')});
+  if (!response.ok) throw Object.assign(new Error(errors[result.error] || 'Request failed. Try again.'), {status: response.status});
+  return result;
+}
+function action(control, handler) {
+  return async event => {
+    event.preventDefault();
+    control.disabled = true;
+    try { await handler(); }
+    catch (error) {
+      if (error.status === 401) return showSignIn();
+      status(error.message);
+    }
+    finally { control.disabled = false; }
+  };
+}
+function add(parent, tag, text) {
+  const child = document.createElement(tag);
+  child.textContent = text;
+  parent.append(child);
+  return child;
+}
+function button(parent, label, handler) {
+  const control = add(parent, 'button', tr(label));
+  control.type = 'button';
+  control.onclick = action(control, handler);
+  return control;
+}
+
+function group(parent, className, tag='div') {
+  const node = add(parent,tag,'');
+  node.className = className;
+  return node;
+}
+function icon(path) {
+  return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
+}
+function empty(root, label, actionText, handler) {
+  const box=group(root,'empty');
+  add(box,'p',tr(label));
+  if (handler) button(box,actionText,handler).className='primary';
+}
+async function copyText(value, label, container) {
+  try {
+    await navigator.clipboard.writeText(value);
+    status(label);
+  } catch {
+    const fallback = container.querySelector('.manual-copy') || group(container,'manual-copy','code');
+    fallback.textContent=value;
+    const range=document.createRange();
+    range.selectNodeContents(fallback);
+    const selection=getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status('Select and copy this address manually.');
+  }
+}
+function validContact(value) {
+  return typeof value==='string' && /^0x[0-9a-fA-F]{64}$/.test(value);
+}
+function contactBlock(parent,code,title,own=false) {
+  const box=group(parent,'contact-block');
+  add(box,'h4',tr(title));
+  if (validContact(code)) {
+    add(box,'code',code);
+    if (own && me.contact_verified) add(box,'small',tr('Verified messenger contact'));
+    if (!own) add(box,'p',tr('Open PROMETEI, add the copied public address to your contacts, then send a message.'));
+    button(box,'Copy PROMETEI address',()=>copyText(code,'Address copied.',box));
+  } else add(box,'p',tr(own?'Address not saved':'Contact available after acceptance'));
+  if (own) {
+    if (validContact(code)) add(box,'p',tr(me.contact_catalog_visible?'Published on your active app cards':'Visible only to accepted partners'));
+    button(box,'Set up contact',()=>showScreen('contact'));
+  }
+}
+function renderProfile(reset=false) {
+  const value = me.prometei_contact;
+  if (reset) {
+    el('code').value=value || '';
+    el('contact-visible').checked=!!me.contact_catalog_visible;
+  }
+  el('code').readOnly=!!me.contact_verified && validContact(value);
+  el('remove').disabled=el('copy-me').disabled=!validContact(value);
+  el('visibility').textContent=(me.contact_verified ? tr('Verified messenger contact') + ' · ' : '') +
+    tr(!value?'Address not saved':me.contact_catalog_visible?'Published on your active app cards':'Visible only to accepted partners');
+  const id=/^[a-f0-9]{64}$/.test(me.prometei_id) ? me.prometei_id : null;
+  el('session-id').textContent=id || nt('accountNoId');
+  el('session-copy').disabled=!id;
+}
+el('session-copy').onclick=()=>copyText(me.prometei_id,'ID copied',el('session-panel'));
+el('copy-me').onclick=()=>copyText(me.prometei_contact,'Address copied.',el('contact'));
+el('donation-copy').onclick=()=>copyText(el('donation-address').textContent, 'Address copied.', el('donation-address').parentElement);
+el('contact').onsubmit=action(el('contact').querySelector('button'),async()=>{
+  const result=await api('/api/me/prometei-contact','PUT',{
+    code:el('code').value.trim(),catalog_visible:el('contact-visible').checked
+  });
+  Object.assign(me,result);
+  renderProfile(true);
+  status('Contact saved to your account.');
+  if (pendingResponse) {pendingResponse=false;openInbox('incoming');return;}
+  if (pendingOffer) {
+    const {app,ownId}=pendingOffer;
+    pendingOffer=null;
+    showScreen('browse');
+    openApp(app,false,ownId);
+    status('Resume request');
+  }
+});
+el('remove').onclick=action(el('remove'),async()=>{
+  if (!confirm(tr('Remove this contact?'))) return;
+  await api('/api/me/prometei-contact','DELETE');
+  Object.assign(me,{prometei_contact:null,contact_verified:false,contact_catalog_visible:false});
+  renderProfile(true);
+  status('Contact removed.');
+});
+
+async function leaveSession(switchAccount) {
+  if (signingOut) return;
+  signingOut=true;
+  try {
+    await api('/api/logout','POST',{}).catch(e=>{if(e.status!==401) throw e;});
+    showSignIn();
+    location.replace(switchAccount?'/auth/prometei?start=1&lang='+lang:'/pilot?lang='+lang);
+  } catch {status(nt('accountSignoutFailed'));}
+  finally {signingOut=false;}
+}
+el('session-switch').onclick=()=>leaveSession(true);
+el('logout').onclick=()=>leaveSession(false);
+
+let autoOpt='';
+function updateReleaseType() {
+  const closed=el('kind').value==='closed';
+  el('testing-url').hidden=el('group-url').hidden=!closed;
+  form.elements.opt.disabled=form.elements.group.disabled=!closed;
+  form.elements.opt.required=closed;
+  if (closed && (!form.elements.opt.value || form.elements.opt.value===autoOpt)) {
+    autoOpt=deriveTestingLink(form.elements.play.value);
+    form.elements.opt.value=autoOpt;
+  }
+}
+form.elements.play.oninput=el('kind').onchange=updateReleaseType;
+function editApp(app=null) {
+  form.reset();
+  editing=app?.id || null;
+  if (app) {
+    const data={name:app.name,description:app.description,kind:app.kind,category:app.category,
+      lang:app.lang,play:app.play_url,opt:app.opt_url || '',group:app.group_url || '',
+      target:Math.min(50,app.target),duration_days:daysOf(app)};
+    for(const [key,value] of Object.entries(data)) form.elements[key].value=value;
+  } else form.elements.lang.value=lang;
+  autoOpt=deriveTestingLink(form.elements.play.value);
+  updateReleaseType();
+  showScreen('editor');
+  form.elements[editing?'name':'play'].focus({preventScroll:true});
+}
+document.querySelectorAll('.new').forEach(b=>b.onclick=()=>editApp());
+el('cancel-edit').onclick=()=>showScreen('mine');
+form.onsubmit=action(el('publish-submit'),async()=>{
+  const updating=!!editing;
+  await api(updating?'/api/apps/'+encodeURIComponent(editing):'/api/apps',
+    updating?'PATCH':'POST',Object.fromEntries(new FormData(form)));
+  editing=null;
+  form.reset();
+  showScreen('mine');
+  await refresh();
+  status(updating?'App updated.':'App published.');
+});
+
+function openInbox(mode) {
+  inboxMode=mode;
+  showScreen('inbox');
+}
+function renderFocus() {
+  const root=el('focus-list');
+  root.replaceChildren();
+  const incoming=liveRequests.filter(r=>r.recipient===me.id && r.status==='pending').length;
+  if (incoming) button(root,'Reply to invitations',()=>openInbox('incoming')).append(' · '+incoming);
+  for (const t of liveTests) {
+    if (root.childElementCount>=3) break;
+    if (t.tester!==me.id || t.left_at) continue;
+    const day=testDay(t);
+    if (t.joined_at && (!day || t.notes?.some(n=>Number(n.day)===day))) continue;
+    const label=t.joined_at?'Write today’s test note':'Confirm participation';
+    button(root,label,()=>{
+      showScreen('tests');
+      const row=el('test-'+t.id);
+      row?.scrollIntoView({block:'start'});
+      row?.querySelector('textarea')?.focus({preventScroll:true});
+    }).append(' · '+t.name);
+  }
+}
+const drafts=new Map();
+function renderTests() {
+  const root=el('tests');
+  root.replaceChildren();
+  if (!liveTests.length) empty(root,'No accepted testing requests yet.','Open catalog →',()=>showScreen('browse'));
+  const dates=new Intl.DateTimeFormat(lang,{day:'numeric',month:'short',year:'numeric'});
+  const short=new Intl.DateTimeFormat(lang,{day:'numeric',month:'short'});
+  for (const t of liveTests) {
+    const row=group(root,'test','article');
+    row.id='test-'+t.id;
+    add(row,'h2',t.name);
+    const own=t.tester===me.id, duration=daysOf(t), notes=t.notes || [];
+    const today=testDay(t), start=Date.parse(t.joined_at);
+    const end=t.left_at?Date.parse(t.left_at):Date.now();
+    const elapsed=start?Math.min(duration,Math.max(0,Math.floor((end-start)/DAY))):0;
+    add(row,'p',(own?tr('You are the tester'):tr('Tester: ')+t.tester_name)+' · '+
+      elapsed+' / '+duration+' '+tr('elapsed days')+' · '+tr('Reports recorded: ')+notes.length);
+    if (start) add(row,'small',tr('Test starts: ')+dates.format(start)+' · '+tr('Planned end: ')+dates.format(start+duration*DAY));
+    const days=group(row,'days');
+    for (let d=1; d<=duration; d++) {
+      const cell=add(days,'span',String(d));
+      const noted=notes.some(n=>Number(n.day)===d);
+      cell.className=(noted?'noted':d<=elapsed?'elapsed':'')+(d===today?' today':'');
+      const label=tr(noted?'Report recorded':d===today?'Today':d<=elapsed?'Day elapsed':'Upcoming day');
+      cell.title=label;
+      if (noted) cell.append(' ✓');
+      if (start) add(cell,'small',short.format(start+(d-1)*DAY));
+      cell.setAttribute('aria-label',cell.textContent+' · '+label);
+    }
+    if (own) {
+      if (t.kind==='closed') add(row,'p',tr('1. Join the tester group if required. 2. Join the test via the opt-in link. 3. Install or update the app from Google Play.'));
+      const links=group(row,'','details');
+      links.open=!start;
+      add(links,'summary',tr('Testing links'));
+      testingLinks(links,t,false);
+      if (!start && !t.left_at) button(row,'Confirm real participation',async()=>{
+        if (!confirm(tr('Confirm that you have joined the actual test?'))) return;
+        await api('/api/tests/'+encodeURIComponent(t.id)+'/join','POST',{confirmed:true});
+        await refresh();
+      }).className='primary';
+      if (start && !t.left_at) {
+        const journal=group(row,'journal');
+        const day=add(journal,'select','');
+        day.setAttribute('aria-label',tr('Testing day'));
+        for(let n=1;n<=Math.min(duration,elapsed+1);n++) add(day,'option',tr('Day ')+n).value=String(n);
+        day.value=String(Math.min(duration,elapsed+1));
+        const field=add(journal,'textarea','');
+        field.placeholder=tr('Describe what you actually tested (10–1500 characters)');
+        field.setAttribute('aria-label',field.placeholder);
+        field.maxLength=1500;
+        const key=()=>t.id+'/'+day.value;
+        day.onchange=()=>{field.value=drafts.get(key())??notes.find(n=>Number(n.day)===Number(day.value))?.body??'';};
+        day.onchange();
+        field.oninput=()=>drafts.set(key(),field.value);
+        button(journal,'Save note',async()=>{
+          const note=field.value.trim(), index=key();
+          if (note.length<10) {status('Please write at least 10 characters.');return;}
+          await api('/api/tests/'+encodeURIComponent(t.id)+'/notes','PUT',{day:Number(day.value),body:note});
+          if (drafts.get(index)?.trim()===note) drafts.delete(index);
+          await refresh();
+          status('Note saved.');
+        }).className='primary';
+        button(row,'Leave test',async()=>{
+          if(!confirm(tr('Record that you left the test?')))return;
+          await api('/api/tests/'+encodeURIComponent(t.id)+'/leave','POST',{});
+          await refresh();
+        });
+      }
+    }
+    for (const n of notes) add(row,'p',tr('Day ')+n.day+' · '+n.body);
+  }
+}
+function safeTestLink(value,host){try{const u=new URL(value);return u.protocol==='https:'&&u.hostname===host&&!u.username&&!u.password&&!u.port?u.href:null}catch{return null}}
+function testingLinks(parent,t,showGo=true,ownApp=false){
+ const box=add(parent,'div','');box.className='swap-links';add(box,'h4',tr(ownApp?"Your testing links":"Your partner's testing links"));const steps=t.kind==='closed'?[[t.group_url,'groups.google.com','Open Google group'],[t.opt_url,'play.google.com','Become a tester'],[t.play_url,'play.google.com','Install / update app']]:[[t.play_url,'play.google.com','Install / update app']];const copies=[];
+ for(let i=0;i<steps.length;i++){const [raw,host,label]=steps[i],url=safeTestLink(raw,host);if(!url){if(host==='groups.google.com'){const note=add(box,'div','');note.className='swap-step';const num=add(note,'span',String(i+1));num.className='swap-step-num';add(note,'small',tr('No group link supplied · skip if not required'))}continue}const link=add(box,'a','');link.className='swap-step';link.href=url;link.target='_blank';link.rel='noopener noreferrer';const num=add(link,'span',String(i+1));num.className='swap-step-num';add(link,'span',tr(label)+' ↗');copies.push((i+1)+'. '+tr(label)+': '+url)}
+ if(copies.length)button(box,'Copy testing links',async()=>{await copyText(copies.join('\n'),'Testing links copied.',box)}).className='swap-secondary';
+ const note=add(box,'p',tr('App links are supplied by the developer. Check them before joining.'));note.className='swap-muted';if(showGo)button(box,'Open my tests',()=>showScreen('tests')).className='swap-primary';
+}
+function renderInbox(){
+ const tabs=el('inbox-tabs');tabs.replaceChildren();const modes=[['incoming','Incoming',r=>r.status==='pending'&&r.recipient===me.id],['outgoing','Outgoing',r=>r.status==='pending'&&r.sender===me.id],['accepted','Accepted',r=>r.status==='accepted'],['history','History',r=>['declined','withdrawn'].includes(r.status)]];
+ for(const [key,label,filter] of modes){const control=button(tabs,label,()=>{inboxMode=key;renderInbox()});control.textContent=tr(label)+' · '+liveRequests.filter(filter).length;control.setAttribute('aria-pressed',String(inboxMode===key))}
+ const root=el('requests');root.replaceChildren();const requests=liveRequests.filter(modes.find(x=>x[0]===inboxMode)[2]);
+ if(!requests.length){empty(root,'No invitations in this section.','Open catalog →',()=>showScreen('browse'));return}
+ for(const request of requests){
+  const outgoing=request.sender===me.id,mutual=!!request.own_app,row=add(root,'article','');row.className='swap-inbox-card';add(row,'h3',tr(mutual?'Mutual testing':'Volunteer testing'));add(row,'p',(outgoing?tr('Sent · '):tr('Received · '))+tr(request.status));
+  const exchange=add(row,'div','');exchange.className='swap-exchange';const mine=add(exchange,'div','');add(mine,'small',tr('You test'));add(mine,'strong',(outgoing?request.target_name:request.own_name)||tr('No app to test in this direction.'));const partner=add(exchange,'div','');add(partner,'small',tr('Partner tests'));add(partner,'strong',(outgoing?request.own_name:request.target_name)||tr('No app to test in this direction.'));
+  if(request.status==='pending'){const controls=add(row,'div','');controls.className='swap-response';const respond=async next=>{if(next==='accepted'&&!me.prometei_contact){pendingResponse=true;showScreen('contact');status('Save your PROMETEI contact first.');return}await api('/api/requests/'+encodeURIComponent(request.id)+'/respond','POST',{status:next});await refresh();openInbox(next==='accepted'?'accepted':'history');status(next==='accepted'?'Accepted. Your links are ready.':'Invitation updated.')};if(outgoing){add(row,'p',tr('Waiting for acceptance. Testing links stay private until then.'));button(controls,'Withdraw',()=>respond('withdrawn'))}else{button(controls,mutual?'Accept mutual testing':'Accept invitation',()=>respond('accepted')).className='swap-primary';button(controls,'Decline',()=>respond('declined'))}}
+  if(request.status==='accepted'){
+   const mineTest=liveTests.find(t=>t.request_id===request.id&&t.tester===me.id);if(mineTest)testingLinks(row,mineTest);else add(row,'p',tr('No app to test in this direction.'));
+   const details=add(row,'div','');button(row,'Show partner contact',async()=>{const partner=await api('/api/requests/'+encodeURIComponent(request.id)+'/contact');details.replaceChildren();if(!partner.prometei_contact){details.textContent=tr('Your partner has no saved contact.');return}contactBlock(details,partner.prometei_contact,'Partner contact in PROMETEI')})
+  }
+ }
+}

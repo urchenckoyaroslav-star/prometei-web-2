@@ -1,0 +1,193 @@
+const views={browse:'discovery',mine:'mine',tests:'tests-screen',inbox:'inbox',contact:'contact-screen',editor:'editor'};
+const navigation=[
+  ['browse','Catalog','<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>'],
+  ['mine','My apps','<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],
+  ['tests','My tests','<path d="M8 5H5v16h14V5h-3"/><rect x="8" y="3" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-5"/>'],
+  ['inbox','Invitations','<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m3 6 9 7 9-7"/>']
+];
+const params=new URLSearchParams(location.search);
+let invite=validAppId(params.get('app'))?params.get('app'):null;
+const returnKey='testswap.return';
+if (params.get('welcome')==='1') {
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(returnKey));
+    sessionStorage.removeItem(returnKey);
+    if (saved && saved.expires>Date.now()) {
+      if (validAppId(saved.card)) invite=saved.card;
+      if ([7,14,20].includes(saved.days)) limit=saved.days;
+    }
+  } catch { /* Storage may be disabled. Sign-in still works. */ }
+}
+function rememberPlan() {
+  try {sessionStorage.setItem(returnKey,JSON.stringify({days:limit,card:invite,expires:Date.now()+30*60000}));}
+  catch { /* Optional state only. */ }
+}
+el('enter').onclick=el('guide-start').onclick=rememberPlan;
+const navButtons=new Map();
+for(const [key,label,path] of navigation) {
+  const node=add(el('nav'),'button','');
+  node.innerHTML=icon(path);
+  add(node,'span',tr(label));
+  navButtons.set(key,node);
+  node.onclick=()=>{
+    if (key==='inbox' && incomingCount()) inboxMode='incoming';
+    showScreen(key);
+  };
+}
+navButtons.set('contact',el('profile'));
+el('profile').onclick=()=>showScreen('contact');
+const count=add(navButtons.get('inbox'),'b','');
+const incomingCount=()=>liveRequests.filter(r=>r.recipient===me.id && r.status==='pending').length;
+
+function translateUI() {
+  translatePage();
+  for (const [key,label] of navigation) navButtons.get(key).querySelector('span').textContent=tr(label);
+  el('home').href='/pilot?lang='+lang;
+  el('official').href='https://prometei-web-2.onrender.com/'+(lang==='en'?'':lang+'/')+'testswap/';
+  el('guide-start').href=el('enter').href='/auth/prometei?start=1&lang='+lang+'&next=browse';
+  el('headline').textContent=tr(me?'Find a testing partner':invite?'You’re invited to test':'Swap app tests');
+  el('lead').textContent=tr(me?'How many days can you test? See open apps that fit your schedule.':invite?
+    'Sign in to see the app and decide whether to test it.':
+    'Try another developer’s Android app and get feedback on yours. How many days can you test?');
+  updatePlan();
+}
+el('language').onchange=()=>{
+  lang=el('language').value;
+  const url=new URL(location.href);
+  url.searchParams.set('lang',lang);
+  history.replaceState(null,'',url);
+  translateUI();
+  if (me) renderView();
+};
+function renderView() {
+  if (!me) return;
+  count.textContent=incomingCount();
+  count.hidden=!incomingCount();
+  switch(currentView) {
+    case 'browse':renderFocus();renderCatalog();break;
+    case 'mine':renderMine();break;
+    case 'editor':
+      el('editor-title').textContent=tr(editing?'Edit app':'Add app');
+      el('publish-submit').textContent=tr(editing?'Save changes':'Publish');
+      break;
+    case 'inbox':renderInbox();break;
+    case 'tests':renderTests();break;
+    case 'contact':renderProfile();break;
+  }
+}
+function showScreen(key,push=true) {
+  if (!me) return;
+  closeModal();
+  const help=key==='how';
+  if (help) key='contact';
+  if (!Object.hasOwn(views,key) || (key==='editor' && !push)) key='browse';
+  if (key!=='contact') {pendingOffer=null;pendingResponse=false;}
+  const before=currentView;
+  currentView=key;
+  for(const [view,id] of Object.entries(views)) el(id).hidden=view!==key;
+  for(const [view,b] of navButtons) {
+    if (view===(key==='editor'?'mine':key)) b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  }
+  const url=new URL(location.href);
+  url.searchParams.delete('welcome');
+  url.searchParams.delete('app');
+  url.searchParams.set('screen',key==='editor'?'mine':key);
+  if (push && before!==key && before!=='editor' && key!=='editor') history.pushState(null,'',url);
+  else history.replaceState(null,'',url);
+  renderView();
+  if (help) el('help').open=true;
+  window.scrollTo(0,0);
+  if (help) el('help').scrollIntoView();
+}
+window.addEventListener('popstate',()=>showScreen(new URLSearchParams(location.search).get('screen'),false));
+
+function memberMode(enabled) {
+  document.body.classList.toggle('member',enabled);
+  el('discovery').classList.toggle('guest',!enabled);
+  el('market').hidden=el('nav').hidden=el('profile').hidden=!enabled;
+  el('guest').hidden=el('guest-actions').hidden=enabled;
+  el('loading').hidden=el('retry').hidden=true;
+  translateUI();
+}
+function showSignIn() {
+  generation++;
+  closeModal();
+  me=null;
+  cachedApps=[];myApps=[];liveTests=[];liveRequests=[];
+  pendingOffer=null;pendingResponse=false;editing=null;
+  drafts.clear();matches.clear();
+  for (const id of ['tests','requests','my-apps','archived','own-preview','apps','focus-list','session-id','details']) el(id).replaceChildren();
+  form.reset();
+  el('contact').reset();
+  el('session-panel').open=false;
+  for(const key of Object.keys(views)) el(views[key]).hidden=key!=='browse';
+  if (document.body.className.includes('member')) resetFilters();
+  memberMode(false);
+  status('');
+}
+async function refresh(redraw=true) {
+  const serial=++generation;
+  const user=me;
+  const [apps,requests,own,tests]=await Promise.all([
+    api('/api/apps'+(invite?'?app='+encodeURIComponent(invite):'')),
+    api('/api/requests'),api('/api/my-apps'),api('/api/tests')
+  ]);
+  if (serial!==generation || !me || me!==user) return false;
+  cachedApps=apps;myApps=own;liveTests=tests;liveRequests=requests;
+  matches.clear();
+  for (const r of requests) {
+    if (r.status!=='pending' && r.status!=='accepted') continue;
+    const id=r.sender===me.id?r.target_app:r.own_app;
+    if (id && !matches.has(id)) matches.set(id,r);
+  }
+  if (redraw) renderView();
+  return true;
+}
+for (const b of document.querySelectorAll('.refresh,#catalog-refresh')) b.onclick=action(b,()=>refresh());
+
+let checking=false;
+async function checkSession() {
+  if (!me || checking || signingOut) return;
+  checking=true;
+  try {
+    const current=await api('/api/me');
+    if (me && current.id!==me.id) {showSignIn();location.reload();}
+    else if (me && currentView==='browse') {renderFocus();updatePlan();}
+  } catch(e) {if(e.status===401) showSignIn();}
+  finally {checking=false;}
+}
+window.addEventListener('focus',checkSession);
+window.addEventListener('pageshow',e=>{if(e.persisted) checkSession();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkSession();});
+
+async function start() {
+  el('retry').hidden=true;
+  el('loading').textContent=tr('Checking your session…');
+  try {
+    me=await api('/api/me');
+    if(!await refresh(false))return;
+    memberMode(true);
+    renderProfile(true);
+    const requested=params.get('screen');
+    inboxMode=incomingCount()?'incoming':liveRequests.some(r=>r.status==='pending')?'outgoing':
+      liveRequests.some(r=>r.status==='accepted')?'accepted':'incoming';
+    showScreen(invite?'browse':requested,false);
+    if (invite) {
+      const own=activeMine().find(a=>a.id===invite);
+      const app=own || cachedApps.find(a=>a.id===invite);
+      if (app) openApp(app,!!own);
+      else status('This app is no longer available.');
+      invite=null;
+    }
+  } catch (e) {
+    if (e.status===401) return showSignIn();
+    me=null;
+    el('loading').textContent=tr('No connection. Try again.');
+    el('loading').hidden=el('retry').hidden=false;
+    console.error('Could not load TestSwap',e);
+  }
+}
+el('retry').onclick=start;
+translateUI();
+start();

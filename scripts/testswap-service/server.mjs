@@ -126,7 +126,20 @@ app.post('/api/logout',auth,async(req,res)=>{
  res.json({ok:true});
 });
 app.delete('/api/me',auth,async(req,res)=>{await query('DELETE FROM ts_users WHERE id=$1',[req.uid]);res.clearCookie('__Host-ts-session',cookieOpts);res.json({ok:true})});
-app.get('/api/apps',auth,async(req,res)=>res.json((await query('SELECT a.id,a.owner,a.name,a.description,a.kind,a.category,a.lang,a.target,a.duration_days,(SELECT count(DISTINCT t.tester)::int FROM ts_tests t WHERE t.app_id=a.id AND t.left_at IS NULL) AS assigned_count,u.display_name,CASE WHEN u.contact_catalog_visible THEN u.prometei_contact ELSE NULL END AS owner_contact,CASE WHEN u.contact_catalog_visible THEN u.contact_verified ELSE false END AS owner_contact_verified FROM ts_apps a JOIN ts_users u ON u.id=a.owner WHERE a.active AND a.owner<>$1 ORDER BY a.created_at DESC LIMIT 100',[req.uid])).rows));
+app.get('/api/apps',auth,async(req,res)=>{
+ // An invitation can point to an older card. Keep the same catalog visibility and fields.
+ const featured=uuid(req.query.app)?req.query.app:null;
+ const data=await query(`
+   SELECT a.id,a.owner,a.name,a.description,a.kind,a.category,a.lang,a.target,a.duration_days,
+    (SELECT count(DISTINCT t.tester)::int FROM ts_tests t WHERE t.app_id=a.id AND t.left_at IS NULL) AS assigned_count,
+    u.display_name,
+    CASE WHEN u.contact_catalog_visible THEN u.prometei_contact ELSE NULL END AS owner_contact,
+    CASE WHEN u.contact_catalog_visible THEN u.contact_verified ELSE false END AS owner_contact_verified
+   FROM ts_apps a JOIN ts_users u ON u.id=a.owner
+   WHERE a.active AND a.owner<>$1
+   ORDER BY (a.id=$2::uuid) DESC, a.created_at DESC LIMIT 100`,[req.uid,featured]);
+ res.json(data.rows);
+});
 app.get('/api/my-apps',auth,async(req,res)=>res.json((await query('SELECT a.*,(SELECT count(DISTINCT t.tester)::int FROM ts_tests t WHERE t.app_id=a.id AND t.left_at IS NULL) AS assigned_count FROM ts_apps a WHERE a.owner=$1 ORDER BY a.created_at DESC LIMIT 100',[req.uid])).rows));
 app.post('/api/apps',auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('INSERT INTO ts_apps(id,owner,name,description,kind,category,lang,group_url,opt_url,play_url,target,duration_days) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12 WHERE (SELECT count(*) FROM ts_apps WHERE owner=$2 AND active)<50 RETURNING *',[randomUUID(),req.uid,...v]);if(!r)return error(res,409,'app_limit');res.status(201).json(r)});
 app.patch('/api/apps/:id',idGuard,auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('UPDATE ts_apps SET name=$3,description=$4,kind=$5,category=$6,lang=$7,group_url=$8,opt_url=$9,play_url=$10,target=$11,duration_days=$12 WHERE id=$1 AND owner=$2 RETURNING *',[req.params.id,req.uid,...v]);if(!r)return error(res,404,'not_found');res.json(r)});

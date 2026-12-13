@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {pilotPage} from './page.mjs';
+
+const code=readFileSync(new URL('./ui/matching.js',import.meta.url),'utf8');
+const {selectApps,spots,testDay,validAppId,deriveTestingLink}=vm.runInNewContext(code+
+  '\n({selectApps,spots,testDay,validAppId,deriveTestingLink})',{URL});
+const app=(id,duration_days,extra={})=>({id,duration_days,name:'Café',category:'games',target:12,lang:'en',kind:'closed',...extra});
+const list=[app('short',7),app('long',20),app('full',14,{assigned_count:12}),app('exact',14,{lang:'es'}),app('locale',14),app('waiting',14)];
+const find=f=>selectApps(list,{locale:'en',...f},new Map([['waiting',true]]),v=>v).map(a=>a.id);
+
+test('compiled page keeps the per-request nonce and parses as one script',()=>{
+  assert.equal(pilotPage.match(/__PILOT_NONCE__/g).length,1);
+  assert.equal(pilotPage.match(/<script/g).length,1);
+  new vm.Script(pilotPage.split('<script nonce="__PILOT_NONCE__">')[1].split('</script>')[0]);
+  assert.ok(!pilotPage.includes('/* client */'));
+  const ids=[...pilotPage.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+});
+test('limit excludes full, already requested and overlong tests',()=>{
+  assert.deepEqual(find({limit:14}),['locale','exact','short']);
+  assert.deepEqual(find({limit:7}),['short']);
+  assert.equal(find({}).length,6);
+  assert.equal(find({}).at(-1),'full');
+  assert.equal(spots(app('legacy',14,{target:90,assigned_count:50})),0);
+});
+test('filters compose and accent-insensitive search keeps stable ordering',()=>{
+  assert.deepEqual(find({lang:'es',text:'CAFE',kind:'closed',open:true}),['exact']);
+  assert.deepEqual(find({category:'games',open:true}),['short','long','exact','locale']);
+  assert.deepEqual(find({category:'other'}),[]);
+});
+test('invitation and opt-in inputs use the intended format',()=>{
+  assert.equal(validAppId('cb39852f-380c-4111-bffb-3cf024db3e98'),true);
+  assert.equal(validAppId('wrong'),false);
+  assert.equal(deriveTestingLink('https://play.google.com/store/apps/details?id=com.example.test&hl=en'),'https://play.google.com/apps/testing/com.example.test');
+  assert.equal(deriveTestingLink('https://example.org/store/apps/details?id=com.example.test'),'');
+});
+test('notes use elapsed 24-hour periods like the API and stop at the end',()=>{
+  const start=Date.parse('2026-01-01T12:30Z');
+  const t={joined_at:new Date(start).toISOString(),duration_days:2};
+  assert.equal(testDay(t,start-1),0);
+  assert.equal(testDay(t,start),1);
+  assert.equal(testDay(t,start+86400000),2);
+  assert.equal(testDay(t,start+172800000),0);
+  assert.equal(testDay({...t,left_at:t.joined_at},start),0);
+});
