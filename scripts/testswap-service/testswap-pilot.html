@@ -27,6 +27,10 @@
     </a>
     <nav id="nav" hidden aria-label="TestSwap"></nav>
     <div class="utilities">
+      <a class="give" href="#support" aria-label="Support TestSwap">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 5.5a5.6 5.6 0 0 0-8 0l-.6.7-.7-.7a5.6 5.6 0 1 0-8 8L12 22l8.6-8.5a5.6 5.6 0 0 0 0-8Z"/></svg>
+        <span>Support</span>
+      </a>
       <a id="bot" class="quiet" href="https://t.me/Test_android_test_bot" rel="noopener noreferrer" target="_blank" aria-label="Telegram bot">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21 4-4 16-6-5-4 3v-6L3 10zM7 12l10-5-6 8"/></svg><span>Telegram bot</span>
       </a>
@@ -59,6 +63,7 @@
           <a id="enter" class="btn primary" href="/auth/prometei?start=1">Sign in with PROMETEI</a>
           <a id="install" class="btn white" href="https://play.google.com/store/apps/details?id=com.meshnetwork.app" target="_blank" rel="noopener noreferrer">Install PROMETEI</a>
         </div>
+        <p id="signin-hint" hidden>New here? Your first sign-in creates your TestSwap account.</p>
         <p id="loading" role="status">Checking your session…</p>
         <button id="retry" hidden>Try again</button>
       </div>
@@ -189,6 +194,41 @@
   <button class="square" id="close" aria-label="Close" autofocus>×</button>
   <div id="details"></div><div id="detail-status" role="status"></div>
 </dialog>
+<section id="support" class="wrap" aria-labelledby="appeal-title" tabindex="-1">
+  <div class="appeal">
+    <div class="byline"><svg viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="22" fill="#fecc7f"/><path d="M22 34 10 22C2 12 16 5 22 15 28 5 42 12 34 22Z" fill="#f75d79" stroke="#521c42" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 17q0-3 4-3" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+    </svg><span data-copy="supportBy"></span></div>
+    <h2 id="appeal-title" data-copy="supportTitle"></h2>
+    <p data-copy="supportBody"></p>
+    <div class="purpose">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.1M6 17h.1M11 7h6m-6 10h6"/></svg>
+      <div><h3 data-copy="supportServer"></h3><p data-copy="supportServerText"></p></div>
+    </div>
+    <div class="purpose">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="13" y="7" width="9" height="15" rx="2"/><path d="M9 16H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13q2 0 2 1M5 20h4m-2-4v4m10-1h1"/></svg>
+      <div><h3 data-copy="supportGear"></h3><p data-copy="supportGearText"></p></div>
+    </div>
+    <p class="thanks" data-copy="supportThanks"></p>
+  </div>
+  <div class="wallet">
+    <div class="wallet-body">
+      <div class="wallet-info">
+        <h3 data-copy="supportWallet"></h3>
+        <p data-copy="supportScan"></p>
+      </div>
+      <img width="148" height="148" alt="QR · TRON" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABPUlEQVR42u3a204DMQxF0fP/P21UJbZPPBOVR5D2gCpIV19GNr4Mit9cQqFQqL+ptK460+fbT1Gn2rfu8/YyslPUU2mB/UuEn6KuSutgvYn6pjL88h6jbmq/2g+65jYq//6Pr0vtQFn5XJ8J6d6boLyK5oFUWYwaaidsNRuybk2op6rUzZKgHZKasYrKKlqdRqji0KIS5VWhWrOw5lZxdh0oS9BsaKNvZw+eKJ37ib6ZVhCkM2tRxxTQbcdO2phbDJR3acrAq2gcbQlqvGQI7ioRMwpRNjV1958DeW01UENlEU1TW9g5NaHOrY8NBsceG/U+lfcIoE5k1FC133nZKgbqqY6GTf1cRK+7R1Ttp1UFtC7UXfkztzxA3VU/C8kioUC9KFu9jicjQj2Vega3vI14rR0o/vMGhUL9Q/UDB8SUBKT19joAAAAASUVORK5CYII=">
+    </div>
+    <code id="donation-address">TMGRFJKH851fjYZB6RmJSXKhsnDBq5gkGr</code>
+    <button id="donation-copy" type="button">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
+      <span data-copy="supportCopy"></span>
+    </button>
+    <p id="donation-feedback" role="status"></p>
+    <small data-copy="supportNote"></small>
+  </div>
+</section>
 <footer class="wrap">
   <p>Mutual testing is voluntary. No paid installs, required ratings or guaranteed approval.</p>
   <div class="actions"><span>© 2026 PROMETEI</span>
@@ -196,9 +236,6 @@
     <a id="official" href="https://prometei-web-2.onrender.com/testswap/" data-copy="freeArticle"></a>
     <a href="https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/" data-copy="freeNews"></a>
   </div>
-  <details><summary data-copy="supportTitle"></summary><p data-copy="supportBody"></p><strong data-copy="supportWallet"></strong>
-    <div class="actions"><code id="donation-address">TMGRFJKH851fjYZB6RmJSXKhsnDBq5gkGr</code><button id="donation-copy" data-copy="supportCopy"></button></div><p data-copy="supportNote"></p>
-  </details>
 </footer>
 <script nonce="__PILOT_NONCE__">
 'use strict';

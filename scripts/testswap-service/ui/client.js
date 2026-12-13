@@ -115,6 +115,7 @@ function showScreen(key,push=true) {
     else b.removeAttribute('aria-current');
   }
   const url=new URL(location.href);
+  if (push) url.hash='';
   url.searchParams.delete('welcome');
   url.searchParams.delete('app');
   url.searchParams.set('screen',key==='editor'?'mine':key);
@@ -122,16 +123,21 @@ function showScreen(key,push=true) {
   else history.replaceState(null,'',url);
   renderView();
   if (help) el('help').open=true;
-  window.scrollTo(0,0);
-  if (help) el('help').scrollIntoView();
+  if(location.hash==='#support') el('support').scrollIntoView();
+  else if (help) el('help').scrollIntoView();
+  else window.scrollTo(0,0);
 }
-window.addEventListener('popstate',()=>showScreen(new URLSearchParams(location.search).get('screen'),false));
+window.addEventListener('popstate',()=>{
+  if (location.hash==='#support') return;
+  const view=new URLSearchParams(location.search).get('screen');
+  if(view!==currentView) showScreen(view,false);
+});
 
 function memberMode(enabled) {
   document.body.classList.toggle('member',enabled);
   el('discovery').classList.toggle('guest',!enabled);
   el('market').hidden=el('nav').hidden=el('profile').hidden=!enabled;
-  el('guest').hidden=el('guest-actions').hidden=enabled;
+  el('guest').hidden=el('guest-actions').hidden=el('signin-hint').hidden=enabled;
   el('loading').hidden=el('retry').hidden=true;
   translateUI();
 }
@@ -149,6 +155,7 @@ function showSignIn() {
   for(const key of Object.keys(views)) el(views[key]).hidden=key!=='browse';
   if (document.body.className.includes('member')) resetFilters();
   memberMode(false);
+  if(location.hash==='#support') el('support').scrollIntoView();
   status('');
 }
 async function refresh(redraw=true) {

@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -45,4 +46,12 @@ test('notes use elapsed 24-hour periods like the API and stop at the end',()=>{
   assert.equal(testDay(t,start+86400000),2);
   assert.equal(testDay(t,start+172800000),0);
   assert.equal(testDay({...t,left_at:t.joined_at},start),0);
+});
+
+test('the donation QR remains paired to the original TRON address',()=>{
+  const address=pilotPage.match(/id="donation-address">([^<]+)/)[1];
+  const qr=pilotPage.match(/alt="QR · TRON" src="data:image\/png;base64,([^"]+)/)[1];
+  // The PNG was independently decoded on creation. A change requires verifying the pair again.
+  assert.equal(address,'TMGRFJKH851fjYZB6RmJSXKhsnDBq5gkGr');
+  assert.equal(createHash('sha256').update(Buffer.from(qr,'base64')).digest('hex'),'014b9d3744e7cda4433ee5a927ba40b0384b4d865e3c52e5061085befb176459');
 });

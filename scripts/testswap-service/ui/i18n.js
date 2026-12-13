@@ -2,6 +2,9 @@ const languages=['en','ru','es'];
 const preferred=new URLSearchParams(location.search).get('lang') || navigator.language.slice(0,2);
 let lang=languages.includes(preferred)?preferred:'en';
 const labels=new Map([
+  ["New here? Your first sign-in creates your TestSwap account.",["Впервые здесь? При первом входе создадим профиль TestSwap.","¿Primera visita? Al entrar se creará tu cuenta de TestSwap."]],
+  ["Support TestSwap",["Поддержать TestSwap","Apoyar a TestSwap"]],
+  ["Support",["Поддержать","Apoyar"]],
   ["Change theme",["Сменить тему","Cambiar tema"]],
   ["Open invitation",["Открыть приглашение","Abrir invitación"]],
   ["Search apps",["Найти приложение","Buscar apps"]],
@@ -262,11 +265,18 @@ const copy={
   guideHelpTitle:["Does the app not open?","Приложение не открывается?","¿No se abre la app?"],
   guideStart:["Get started →","Начать регистрацию →","Empezar registro →"],
   guideTitle:["How to join TestSwap","Как зарегистрироваться в TestSwap","Cómo registrarte en TestSwap"],
-  supportBody:["Voluntary donations help fund hosting, TestSwap, the Telegram bot and future community projects.","Добровольные донаты помогают оплачивать сервер, развивать TestSwap, Telegram-бота и будущие проекты сообщества.","Las donaciones voluntarias ayudan a financiar el servidor, TestSwap, el bot de Telegram y futuros proyectos."],
-  supportCopy:["Copy address","Копировать адрес","Copiar dirección"],
-  supportNote:["Check the receiving network and supported asset before sending. Donations are optional and never required for access or testing.","Перед переводом проверьте сеть и поддерживаемый актив. Донаты добровольны и не влияют на доступ или тестирование.","Comprueba la red y el activo admitido antes de enviar. Donar es opcional y no afecta al acceso ni a las pruebas."],
-  supportTitle:["Support PROMETEI","Поддержать PROMETEI","Apoya PROMETEI"],
-  supportWallet:["Donation address · TRON network","Адрес для донатов · сеть TRON","Dirección de donación · red TRON"]
+  supportBy:["A note from the creator · PROMETEI","От автора проекта · PROMETEI","Un mensaje del creador · PROMETEI"],
+  supportTitle:["Help keep TestSwap free","Помоги сохранить TestSwap бесплатным","Ayúdame a mantener TestSwap gratis"],
+  supportBody:["I built TestSwap so every developer can find their first testers, even without a budget. I’m raising funds for two things that will help me keep improving it.","Я создал TestSwap, чтобы каждый разработчик мог найти первых тестировщиков даже без бюджета. Сейчас собираю средства на две вещи, которые помогут мне развивать проект.","Creé TestSwap para que cualquier desarrollador pueda encontrar a sus primeros testers, incluso sin presupuesto. Estoy reuniendo fondos para seguir mejorando el proyecto."],
+  supportServer:["An always-on server","Платный сервер для TestSwap","Un servidor siempre activo"],
+  supportServerText:["A paid hosting plan will keep the site awake, so you won’t have to wait for it to start after a quiet spell.","Собираю на оплату хостинга без режима сна, чтобы после перерыва не приходилось ждать запуска сайта.","Con un plan de pago, el sitio seguirá activo y no tendrás que esperar a que se inicie después de un periodo de inactividad."],
+  supportGear:["Equipment for development and testing","Техника для разработки и тестов","Equipo para desarrollar y probar"],
+  supportGearText:["More devices will help me check updates on different screens and catch bugs before you do.","На разных устройствах я смогу проверять обновления и замечать ошибки до того, как с ними столкнёшься ты.","Con más dispositivos podré probar cada actualización en distintas pantallas y detectar los fallos antes de que te afecten."],
+  supportThanks:["Thank you for every contribution. Donations are optional and testing is free.","Спасибо за любую поддержку! Донаты добровольные, участие в тестах бесплатное.","¡Gracias por tu apoyo! Donar es opcional y participar en las pruebas es gratis."],
+  supportWallet:["Donate on TRON","Поддержать через TRON","Donar por TRON"],
+  supportScan:["Scan the QR code in your wallet or copy the address below.","Отсканируй QR-код в кошельке или скопируй адрес ниже.","Escanea el código QR con tu billetera o copia la dirección."],
+  supportCopy:["Copy TRON address","Скопировать адрес TRON","Copiar dirección TRON"],
+  supportNote:["Check the network, asset and address in your wallet before confirming.","Перед подтверждением проверь в кошельке сеть, актив и адрес получателя.","Antes de confirmar, comprueba la red, el activo y la dirección en tu billetera."]
 };
 const tr=key=>labels.get(key)?.[languages.indexOf(lang)-1] ?? key;
 const nt=key=>copy[key][languages.indexOf(lang)];

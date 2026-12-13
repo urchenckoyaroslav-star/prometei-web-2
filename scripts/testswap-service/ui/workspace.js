@@ -118,7 +118,23 @@ function renderProfile(reset=false) {
 }
 el('session-copy').onclick=()=>copyText(me.prometei_id,'ID copied',el('session-panel'));
 el('copy-me').onclick=()=>copyText(me.prometei_contact,'Address copied.',el('contact'));
-el('donation-copy').onclick=()=>copyText(el('donation-address').textContent, 'Address copied.', el('donation-address').parentElement);
+let feedbackTimer;
+el('donation-copy').onclick=async()=>{
+  const code=el('donation-address'), feedback=el('donation-feedback');
+  clearTimeout(feedbackTimer);
+  try {
+    await navigator.clipboard.writeText(code.textContent.trim());
+    feedback.textContent='✓ '+tr('Address copied.');
+  } catch {
+    const range=document.createRange();
+    range.selectNodeContents(code);
+    const selection=getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    feedback.textContent=tr('Select and copy this address manually.');
+  }
+  feedbackTimer=setTimeout(()=>{feedback.textContent='';},5500);
+};
 el('contact').onsubmit=action(el('contact').querySelector('button'),async()=>{
   const result=await api('/api/me/prometei-contact','PUT',{
     code:el('code').value.trim(),catalog_visible:el('contact-visible').checked
