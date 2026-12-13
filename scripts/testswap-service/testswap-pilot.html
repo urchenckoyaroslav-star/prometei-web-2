@@ -14,6 +14,7 @@
 <meta property="og:description" content="Free Android beta testing community by PROMETEI.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://prometei-id-pilot.onrender.com/pilot">
+<script type="application/ld+json" nonce="__PILOT_NONCE__">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://prometei-id-pilot.onrender.com/pilot#website","name":"TestSwap by PROMETEI","url":"https://prometei-id-pilot.onrender.com/pilot","inLanguage":["en","ru","es"]},{"@type":"WebApplication","@id":"https://prometei-id-pilot.onrender.com/pilot#app","name":"TestSwap by PROMETEI","url":"https://prometei-id-pilot.onrender.com/pilot","description":"Free Android app testing exchange for Google Play closed tests and public releases. Volunteer, invite a partner, and record day-by-day feedback.","applicationCategory":"DeveloperApplication","operatingSystem":"Web","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@id":"https://prometei-id-pilot.onrender.com/pilot#website"}}]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%235b40eb' width='40' height='40' rx='12'/%3E%3Cpath fill='white' d='M6 18l5-7h12V6l11 12z'/%3E%3Cpath fill='%239af4ce' d='M34 22l-5 7H17v5L6 22z'/%3E%3C/svg%3E">
 <style>/* styles */</style>
 </head>
@@ -59,12 +60,12 @@
           <button data-days="20" aria-pressed="false">20 days</button>
         </div>
         <p id="forecast" role="status"></p>
-        <div class="actions" id="guest-actions" hidden>
+        <div class="actions" id="guest-actions" __GUEST_HIDDEN__>
           <a id="enter" class="btn primary" href="/auth/prometei?start=1">Sign in with PROMETEI</a>
           <a id="install" class="btn white" href="https://play.google.com/store/apps/details?id=com.meshnetwork.app" target="_blank" rel="noopener noreferrer">Install PROMETEI</a>
         </div>
-        <p id="signin-hint" hidden>New here? Your first sign-in creates your TestSwap account.</p>
-        <p id="loading" role="status">Checking your session…</p>
+        <p id="signin-hint" __GUEST_HIDDEN__>New here? Your first sign-in creates your TestSwap account.</p>
+        <p id="loading" role="status" __MEMBER_HIDDEN__>Checking your session…</p>
         <button id="retry" hidden>Try again</button>
       </div>
       <!-- Paired phones are inline artwork. No font, image server or animation library. -->
@@ -107,7 +108,7 @@
         </g>
       </svg>
     </div>
-    <div id="guest" hidden>
+    <div id="guest" __GUEST_HIDDEN__>
       <div class="head"><h2>How it works</h2><span>One account. No email or password.</span></div>
       <ol class="steps">
         <li><b>01</b><h3>Choose your schedule</h3><p>See open tests that fit the number of days you can commit.</p></li>
@@ -255,8 +256,8 @@
   <p>Mutual testing is voluntary. No paid installs, required ratings or guaranteed approval.</p>
   <div class="actions"><span>© 2026 PROMETEI</span>
     <a class="footer-bot" href="https://t.me/Test_android_test_bot" rel="noopener noreferrer" target="_blank">Telegram bot</a>
-    <a id="official" href="https://prometei-web-2.onrender.com/testswap/" data-copy="freeArticle"></a>
-    <a href="https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/" data-copy="freeNews"></a>
+    <a id="official" href="https://prometei-web-2.onrender.com/testswap/" data-copy="freeArticle">Read the official TestSwap guide</a>
+    <a href="https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/" data-copy="freeNews">Read the TestSwap launch article</a>
   </div>
 </footer>
 <script nonce="__PILOT_NONCE__">
