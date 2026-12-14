@@ -12,6 +12,13 @@ function status(message) {
   if (message) timeout = setTimeout(() => { node.textContent=''; }, 6500);
 }
 const errors = {
+  reverse_request_exists:'There is already an invitation or exchange for these apps. Check Invitations.',
+  invalid_play_link:'Use a Google Play store link with the app package ID.',
+  invalid_test_link:'The opt-in link must match the app in the Google Play store link.',
+  invalid_group_link:'Use a valid Google Groups link.',
+  duplicate_app:'You already have an active card for this app.',
+  invalid_leave_reason:'Choose a reason from the list.',
+  test_already_ended:'This diary is read-only after you leave.',
   prometei_contact_required: 'Save your PROMETEI contact first.',
   partner_contact_required: 'Your partner needs to save their PROMETEI contact.',
   duplicate_request: 'An invitation already exists.',
@@ -225,12 +232,15 @@ form.onsubmit=action(el('publish-submit'),async()=>{
 function openInbox(mode) {
   inboxMode=mode;
   showScreen('inbox');
+  void checkSession(true);
 }
 function renderFocus() {
   const root=el('focus-list');
   root.replaceChildren();
   const incoming=liveRequests.filter(r=>r.recipient===me.id && r.status==='pending').length;
   if (incoming) button(root,'Reply to invitations',()=>openInbox('incoming')).append(' · '+incoming);
+  const updates=unreadUpdates().length;
+  if(updates) button(root,'Testing updates',()=>openInbox('history')).append(' · '+updates);
   for (const t of liveTests) {
     if (root.childElementCount>=3) break;
     if (t.tester!==me.id) continue;
@@ -246,6 +256,50 @@ function renderFocus() {
   }
 }
 const drafts=new Map();
+function addLeaveControl(row,t,state) {
+  const box=group(row,'journal','details');
+  add(box,'summary',tr(state==='waiting'?'Cancel participation':'Leave test'));
+  add(box,'p',tr('Your partner will see your reason. Their own test is not cancelled.'));
+  const select=add(box,'select','');
+  select.setAttribute('aria-label',tr('Reason for leaving'));
+  add(select,'option',tr('Choose a reason')).value='';
+  for(const [key,label] of Object.entries(leaveLabels)) add(select,'option',tr(label)).value=key;
+  button(box,'Confirm exit',async()=>{
+    if(!select.value){status('Choose a reason from the list.');return;}
+    await api('/api/tests/'+encodeURIComponent(t.id)+'/leave','POST',{reason:select.value});
+    for(const key of drafts.keys()) if(key.startsWith(t.id+'/')) drafts.delete(key);
+    persistDrafts();
+    await refresh();
+    status('Participation cancelled.');
+  });
+}
+function openTest(id) {
+  showScreen('tests');
+  const card=el('test-'+id);
+  if(card) {
+    card.tabIndex=-1; card.focus({preventScroll:true});card.scrollIntoView({block:'start'});
+  }
+}
+function renderUpdates() {
+ const root=el('inbox-updates');
+ root.replaceChildren();
+ const updates=unreadUpdates();
+ if(!updates.length)return;
+ add(root,'h2',tr('Testing updates'));
+ const dates=new Intl.DateTimeFormat(lang,{dateStyle:'medium'});
+ for(const e of updates) {
+  const row=group(root,'swap-inbox-card','article');
+  const name=e.test?.name ?? e.request.target_name;
+  add(row,'h3',name);
+  add(row,'p',tr(e.title)+' · '+dates.format(new Date(e.time)));
+  if(e.test) {
+    add(row,'p',tr('Reason for leaving')+': '+tr(leaveLabels[e.test.leave_reason]||leaveLabels.unspecified));
+    add(row,'p',e.other?tr('The other test continues')+': '+e.other.name:tr('No other test is still open in this exchange.'));
+    button(row,'Open test calendar',()=>{markUpdateRead(e.id);openTest(e.test.id);});
+  }
+  button(row,'Mark as read',()=>markUpdateRead(e.id));
+ }
+}
 function renderTests() {
   const root=el('tests');
   root.replaceChildren();
@@ -264,6 +318,7 @@ function renderTests() {
     add(row,'p',elapsed+' / '+duration+' '+tr('elapsed days')+' · '+tr('Reports recorded: ')+notes.length);
     if (started) add(row,'small',tr('Test starts: ')+dates.format(start)+' · '+(state==='left'?tr('Left on: ')+dates.format(left):tr('Planned end: ')+dates.format(start+duration*DAY)));
     else if (state==='cancelled') add(row,'small',tr('Cancelled on: ')+dates.format(left));
+    if((state==='cancelled'||state==='left')&&t.leave_reason) add(row,'p',tr('Reason for leaving')+': '+tr(leaveLabels[t.leave_reason]||leaveLabels.unspecified));
     if (started && own && state==='active') add(row,'small',tr('Each test day lasts 24 hours from the time you confirmed participation.'));
     const days=group(row,'days');
     for (let d=1; d<=duration; d++) {
@@ -287,39 +342,31 @@ function renderTests() {
         await api('/api/tests/'+encodeURIComponent(t.id)+'/join','POST',{confirmed:true});
         await refresh();
       }).className='primary';
-      if (state==='waiting') button(row,'Cancel participation',async()=>{
-        if (!confirm(tr('Cancel your participation before starting? This does not cancel your partner’s test.'))) return;
-        await api('/api/tests/'+encodeURIComponent(t.id)+'/leave','POST',{});
-        await refresh();
-        status('Participation cancelled.');
-      });
+      if (state==='waiting') addLeaveControl(row,t,state);
       if (state==='active' || state==='complete') {
         const journal=group(row,'journal');
         const day=add(journal,'select','');
         day.setAttribute('aria-label',tr('Testing day'));
         for(let n=1;n<=Math.min(duration,elapsed+1);n++) add(day,'option',tr('Day ')+n).value=String(n);
-        day.value=String(Math.min(duration,elapsed+1));
+        day.value=String(Math.min(duration,elapsed+1,draftDay.get(t.id)??Infinity));
         const field=add(journal,'textarea','');
         field.placeholder=tr('Describe what you actually tested (10–1500 characters)');
         field.setAttribute('aria-label',field.placeholder);
         field.maxLength=1500;
         const key=()=>t.id+'/'+day.value;
-        day.onchange=()=>{field.value=drafts.get(key())??notes.find(n=>Number(n.day)===Number(day.value))?.body??'';};
+        day.onchange=()=>{draftDay.set(t.id,Number(day.value));field.value=drafts.get(key())??notes.find(n=>Number(n.day)===Number(day.value))?.body??'';};
         day.onchange();
-        field.oninput=()=>drafts.set(key(),field.value);
+        field.oninput=()=>{drafts.set(key(),field.value);persistDrafts();};
         button(journal,'Save note',async()=>{
           const note=field.value.trim(), index=key();
           if (note.length<10) {status('Please write at least 10 characters.');return;}
           await api('/api/tests/'+encodeURIComponent(t.id)+'/notes','PUT',{day:Number(day.value),body:note});
           if (drafts.get(index)?.trim()===note) drafts.delete(index);
+          persistDrafts();
           await refresh();
           status('Note saved.');
         }).className='primary';
-        if(state==='active') button(row,'Leave test',async()=>{
-          if(!confirm(tr('Record that you left the test?')))return;
-          await api('/api/tests/'+encodeURIComponent(t.id)+'/leave','POST',{});
-          await refresh();
-        });
+        if(state==='active') addLeaveControl(row,t,state);
       }
     }
     for (const n of notes) add(row,'p',tr('Day ')+n.day+' · '+n.body);
@@ -333,15 +380,21 @@ function testingLinks(parent,t,showGo=true,ownApp=false){
  const note=add(box,'p',tr('App links are supplied by the developer. Check them before joining.'));note.className='swap-muted';if(showGo)button(box,'Open my tests',()=>showScreen('tests')).className='swap-primary';
 }
 function renderInbox(){
- const tabs=el('inbox-tabs');tabs.replaceChildren();const modes=[['incoming','Incoming',r=>r.status==='pending'&&r.recipient===me.id],['outgoing','Outgoing',r=>r.status==='pending'&&r.sender===me.id],['accepted','Accepted',r=>r.status==='accepted'],['history','History',r=>['declined','withdrawn'].includes(r.status)]];
+ renderUpdates();
+ const tabs=el('inbox-tabs');tabs.replaceChildren();const modes=[['incoming','Incoming',r=>r.status==='pending'&&r.recipient===me.id],['outgoing','Outgoing',r=>r.status==='pending'&&r.sender===me.id],['accepted','Accepted',r=>exchangeOpen(r,liveTests)],['history','History',r=>['declined','withdrawn'].includes(r.status)||(r.status==='accepted'&&!exchangeOpen(r,liveTests))]];
  for(const [key,label,filter] of modes){const control=button(tabs,label,()=>{inboxMode=key;renderInbox()});control.textContent=tr(label)+' · '+liveRequests.filter(filter).length;control.setAttribute('aria-pressed',String(inboxMode===key))}
  const root=el('requests');root.replaceChildren();const requests=liveRequests.filter(modes.find(x=>x[0]===inboxMode)[2]);
  if(!requests.length){empty(root,'No invitations in this section.','Open catalog →',()=>showScreen('browse'));return}
  for(const request of requests){
-  const outgoing=request.sender===me.id,mutual=!!request.own_app,row=add(root,'article','');row.className='swap-inbox-card';add(row,'h3',tr(mutual?'Mutual testing':'Volunteer testing'));add(row,'p',(outgoing?tr('Sent · '):tr('Received · '))+tr(request.status));
+  const outgoing=request.sender===me.id,mutual=!!request.own_app,row=add(root,'article','');row.className='swap-inbox-card';add(row,'h3',tr(mutual?'Mutual testing':'Volunteer testing'));add(row,'p',(outgoing?tr('Sent · '):tr('Received · '))+tr(request.status==='accepted'&&!exchangeOpen(request,liveTests)?'Exchange ended':request.status));
+  if(closureLabels[request.closure_reason]) add(row,'p',tr(closureLabels[request.closure_reason]));
   const exchange=add(row,'div','');exchange.className='swap-exchange';const mine=add(exchange,'div','');add(mine,'small',tr('You test'));add(mine,'strong',(outgoing?request.target_name:request.own_name)||tr('No app to test in this direction.'));const partner=add(exchange,'div','');add(partner,'small',tr('Partner tests'));add(partner,'strong',(outgoing?request.own_name:request.target_name)||tr('No app to test in this direction.'));
   if(request.status==='pending'){const controls=add(row,'div','');controls.className='swap-response';const respond=async next=>{if(next==='accepted'&&!me.prometei_contact){pendingResponse=true;showScreen('contact');status('Save your PROMETEI contact first.');return}await api('/api/requests/'+encodeURIComponent(request.id)+'/respond','POST',{status:next});await refresh();openInbox(next==='accepted'?'accepted':'history');status(next==='accepted'?'Accepted. Your links are ready.':'Invitation updated.')};if(outgoing){add(row,'p',tr('Waiting for acceptance. Testing links stay private until then.'));button(controls,'Withdraw',()=>respond('withdrawn'))}else{button(controls,mutual?'Accept mutual testing':'Accept invitation',()=>respond('accepted')).className='swap-primary';button(controls,'Decline',()=>respond('declined'))}}
-  if(request.status==='accepted'){
+  if(request.status==='accepted'&&!exchangeOpen(request,liveTests)){
+   const archivedTest=liveTests.find(t=>t.request_id===request.id&&t.tester===me.id)??liveTests.find(t=>t.request_id===request.id);
+   if(archivedTest) button(row,'Open test calendar',()=>openTest(archivedTest.id));
+  }
+  if(exchangeOpen(request,liveTests)){
    const mineTest=liveTests.find(t=>t.request_id===request.id&&t.tester===me.id);if(mineTest){const {state}=testProgress(mineTest);if(state==='cancelled'||state==='left')add(row,'p',tr(state==='cancelled'?'Cancelled before starting':'Participation ended early'));else testingLinks(row,mineTest)}else add(row,'p',tr('No app to test in this direction.'));
    const details=add(row,'div','');button(row,'Show partner contact',async()=>{const partner=await api('/api/requests/'+encodeURIComponent(request.id)+'/contact');details.replaceChildren();if(!partner.prometei_contact){details.textContent=tr('Your partner has no saved contact.');return}contactBlock(details,partner.prometei_contact,'Partner contact in PROMETEI')})
   }
