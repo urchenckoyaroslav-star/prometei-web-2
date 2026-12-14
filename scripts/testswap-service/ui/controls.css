@@ -18,16 +18,16 @@
   --control-disabled:#282638; --control-on-disabled:#ada5bd; --control-disabled-edge:#7f758e;
   --control-focus:#decfff;
 }
-:is(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action) {
+:where(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action) {
   --button-bg:var(--control-bg); --button-fg:var(--control-fg); --button-edge:var(--control-edge);
   --button-hover:var(--control-hover); --button-active:var(--control-active);
   background:var(--button-bg); color:var(--button-fg);
   border:1px solid var(--button-edge);
 }
-:is(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):hover:not(:disabled) {
+:where(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):hover:not(:disabled) {
   background:var(--button-hover); color:var(--button-fg); border-color:var(--button-edge);
 }
-:is(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):active:not(:disabled) {
+:where(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):active:not(:disabled) {
   background:var(--button-active);
 }
 :is(button, .btn, a.give, a.swap-step, select, .quick-id a.action):disabled,
@@ -37,7 +37,7 @@
   cursor:default; opacity:1;
 }
 /* Transparent text buttons still get an unmistakable hover and focus. */
-:is(nav button, .quiet) {background:transparent;border-color:transparent}
+:where(nav button:not([aria-current]), .quiet) {--button-bg:transparent;--button-edge:transparent}
 :is(button,.btn).primary, button.match, button.swap-primary,
 .quick-id :is(#start, #open, #install) {
   --button-bg:var(--control-primary); --button-hover:var(--control-primary-hover);
@@ -50,7 +50,6 @@
 :is(button[aria-pressed=true],button[aria-current],button[aria-expanded=true],details[open]>summary) {
   --button-bg:var(--control-selected); --button-fg:var(--control-on-selected); --button-edge:var(--control-selected-edge);
   --button-hover:var(--control-selected); --button-active:var(--control-selected);
-  background:var(--button-bg);border-color:var(--button-edge);
 }
 :is(.danger,#remove) {
   --button-bg:var(--control-danger);--button-fg:var(--control-on-danger);--button-edge:var(--control-danger-edge);
@@ -70,7 +69,7 @@ summary {
 }
 summary::marker {color:var(--button-fg)}
 #details details>summary {padding-inline:8px;margin:4px -3px}
-:is(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):focus-visible {
+:where(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):focus-visible {
   outline:3px solid var(--control-focus);outline-offset:2px;
   box-shadow:0 0 0 2px Canvas;
 }

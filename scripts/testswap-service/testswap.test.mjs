@@ -178,6 +178,7 @@ test('shared TestSwap button palettes remain readable across both themes and sta
       assert.ok((values[0]+.05)/(values[1]+.05)>=4.5,fg+' / '+bg);
     }
   }
+  assert.ok(css.includes(':where(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action) {'));
   assert.ok(pilotPage.includes(css));
   assert.match(readFileSync(new URL('./prometei-id.mjs',import.meta.url),'utf8'),/quick-id.*data-theme="dark"/);
 });
