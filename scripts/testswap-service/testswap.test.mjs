@@ -6,15 +6,17 @@ import vm from 'node:vm';
 import {pilotPage} from './page.mjs';
 
 const code=readFileSync(new URL('./ui/matching.js',import.meta.url),'utf8');
-const {selectApps,spots,testDay,validAppId,deriveTestingLink}=vm.runInNewContext(code+
-  '\n({selectApps,spots,testDay,validAppId,deriveTestingLink})',{URL});
+const {selectApps,spots,testDay,validAppId,deriveTestingLink,exchangeOpen,partnerUpdates}=vm.runInNewContext(code+
+  '\n({selectApps,spots,testDay,validAppId,deriveTestingLink,exchangeOpen,partnerUpdates})',{URL});
 const app=(id,duration_days,extra={})=>({id,duration_days,name:'Café',category:'games',target:12,lang:'en',kind:'closed',...extra});
 const list=[app('short',7),app('long',20),app('full',14,{assigned_count:12}),app('exact',14,{lang:'es'}),app('locale',14),app('waiting',14)];
 const find=f=>selectApps(list,{locale:'en',...f},new Map([['waiting',true]]),v=>v).map(a=>a.id);
 
 test('compiled page keeps the per-request nonce and parses as one script',()=>{
-  assert.equal(pilotPage.match(/__PILOT_NONCE__/g).length,1);
-  assert.equal(pilotPage.match(/<script/g).length,1);
+  assert.equal(pilotPage.match(/__PILOT_NONCE__/g).length,2);
+  const meta=pilotPage.match(/<script type="application\/ld\+json" nonce="__PILOT_NONCE__">(.*?)<\/script>/);
+  assert.ok(JSON.parse(meta[1])['@graph'].length>=2);
+  assert.equal(pilotPage.match(/<script/g).length,2);
   new vm.Script(pilotPage.split('<script nonce="__PILOT_NONCE__">')[1].split('</script>')[0]);
   assert.ok(!pilotPage.includes('/* client */'));
   const ids=[...pilotPage.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);
@@ -81,4 +83,35 @@ test('all support text is present in English, Russian and Spanish',()=>{
   for(const key of ['Copy PayPal email','PayPal email copied.','Select and copy this address manually.']) {
     assert.equal(dictionaries.labels.get(key)?.length,2,key);
   }
+});
+
+test('only exchanges with a live assignment still block catalog actions',()=>{
+ const now=Date.parse('2026-12-14T10:00Z');
+ const r={id:'r',status:'accepted'};
+ const early={id:'a',request_id:'r',left_at:'2026-12-14T09:00Z'};
+ const waiting={id:'b',request_id:'r'};
+ const completed={...waiting,joined_at:'2026-12-07T10:00Z',duration_days:7};
+ assert.equal(exchangeOpen(r,[early,waiting],now),true);
+ assert.equal(exchangeOpen(r,[early,completed],now),false);
+ assert.equal(exchangeOpen({...r,has_live_test:true},[],now),true);
+ assert.equal(exchangeOpen({...r,has_live_test:false},[waiting],now),false);
+});
+
+test('updates show reasons and continuing assignment only to the intended participants',()=>{
+ const now=Date.parse('2026-12-14T10:00Z'), ts='2026-12-14T09:00Z';
+ const requests=[
+  {id:'r',sender:'A',recipient:'B',status:'declined',responded_at:ts},
+  {id:'s',sender:'A',recipient:'B',status:'withdrawn',responded_at:ts,closure_reason:'app_archived'},
+ ];
+ const tests=[
+  {id:'1',request_id:'t',owner:'A',tester:'B',left_at:ts,leave_reason:'access'},
+  {id:'2',request_id:'t',owner:'B',tester:'A'},
+  {id:'3',request_id:'u',owner:'C',tester:'A',left_at:ts,leave_reason:'other'}
+ ];
+ const a=partnerUpdates(requests,tests,'A',now);
+ assert.equal(a.length,3);
+ assert.equal(a.find(e=>e.id==='test-1').other.id,'2');
+ assert.equal(a.find(e=>e.id==='test-1').test.leave_reason,'access');
+ assert.equal(partnerUpdates(requests,tests,'B',now).map(e=>e.id).join(','),'request-s');
+ assert.equal(partnerUpdates([],tests,'A',now+31*86400000).length,0);
 });

@@ -33,6 +33,31 @@ function testProgress(t, now = Date.now()) {
   const today = state === 'active' && now >= start ? elapsed + 1 : 0;
   return {state, elapsed, today, start, left};
 }
+const testIsOpen = (t,now) => ['waiting','active'].includes(testProgress(t,now).state);
+function exchangeOpen(r,tests,now) {
+  return r.status==='accepted' && (r.has_live_test ?? tests.some(t=>t.request_id===r.id && testIsOpen(t,now)));
+}
+const leaveLabels={schedule:'Not enough time',access:'Could not join or install',technical:'Technical problem',other:'Other reason',unspecified:'No reason given'};
+const closureLabels={app_archived:'An app in the invitation was archived.',matching_accepted:'The matching invitation was accepted.'};
+function partnerUpdates(requests,tests,user,now=Date.now()) {
+  const events=[];
+  const recent=t=>Number.isFinite(Date.parse(t)) && Date.parse(t)>=now-30*DAY;
+  for(const r of requests) {
+    if (!recent(r.responded_at)) continue;
+    if (closureLabels[r.closure_reason] || (r.status==='declined' && r.sender===user)) {
+      events.push({id:'request-'+r.id,time:r.responded_at,request:r,
+        title:closureLabels[r.closure_reason] || 'Your invitation was declined.'});
+    }
+  }
+  for(const t of tests) {
+    if(t.owner!==user || t.tester===user || !t.leave_reason || !recent(t.left_at)) continue;
+    const other=tests.find(x=>x.request_id===t.request_id && x.id!==t.id && testIsOpen(x,now));
+    events.push({id:'test-'+t.id,time:t.left_at,test:t,other,
+      title:t.joined_at?'Your partner ended their test early.':'Your partner cancelled before starting.'});
+  }
+  return events.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time)).slice(0,30);
+}
+
 const testDay = (t, now) => testProgress(t, now).today;
 
 function deriveTestingLink(value) {

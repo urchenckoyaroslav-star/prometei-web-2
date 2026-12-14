@@ -49,14 +49,41 @@ for(const [key,label,path] of navigation) {
   add(node,'span',tr(label));
   navButtons.set(key,node);
   node.onclick=()=>{
-    if (key==='inbox' && incomingCount()) inboxMode='incoming';
+    if (key==='inbox') return openInbox(incomingCount()?'incoming':inboxMode);
     showScreen(key);
   };
 }
 navButtons.set('contact',el('profile'));
 el('profile').onclick=()=>showScreen('contact');
 const count=add(navButtons.get('inbox'),'b','');
-const incomingCount=()=>liveRequests.filter(r=>r.recipient===me.id && r.status==='pending').length;
+const incomingCount=()=>liveRequests.filter(r=>r.recipient===me?.id && r.status==='pending').length;
+let readUpdates=new Set(), version=null, dirty=false, draftDay=new Map();
+const readKey=()=> 'testswap.read-updates.'+me.id;
+const draftKey=()=> 'testswap.drafts.'+me.id;
+function loadLocalActivity() {
+  readUpdates=new Set();
+  try {readUpdates=new Set(JSON.parse(localStorage.getItem(readKey())) || []);} catch {}
+  try {
+    for(const [k,v] of JSON.parse(sessionStorage.getItem(draftKey())||'[]')) {
+      if(typeof k==='string' && typeof v==='string' && v.length<=1500) drafts.set(k,v);
+    }
+  } catch {}
+}
+function persistDrafts() {
+  try { if(me) sessionStorage.setItem(draftKey(),JSON.stringify([...drafts].slice(-30))); } catch {}
+}
+const unreadUpdates=()=>me?partnerUpdates(liveRequests,liveTests,me.id).filter(e=>!readUpdates.has(e.id)):[];
+function markUpdateRead(id) {
+  readUpdates.add(id);
+  try {localStorage.setItem(readKey(),JSON.stringify([...readUpdates].slice(-250)));} catch {}
+  renderBadge();
+  renderUpdates();
+}
+function renderBadge() {
+  const total=incomingCount()+unreadUpdates().length;
+  if(count.textContent!==String(total)) count.textContent=String(total);
+  count.hidden=!total;
+}
 
 function translateUI() {
   translatePage();
@@ -86,8 +113,7 @@ el('language').onchange=()=>{
 };
 function renderView() {
   if (!me) return;
-  count.textContent=incomingCount();
-  count.hidden=!incomingCount();
+  renderBadge();
   switch(currentView) {
     case 'browse':renderFocus();renderCatalog();break;
     case 'mine':renderMine();break;
@@ -144,11 +170,13 @@ function memberMode(enabled) {
 function showSignIn() {
   generation++;
   closeModal();
+  if(me)try {sessionStorage.removeItem(draftKey());} catch {}
   me=null;
+  version=null;dirty=false;readUpdates.clear();draftDay.clear();
   cachedApps=[];myApps=[];liveTests=[];liveRequests=[];
   pendingOffer=null;pendingResponse=false;editing=null;
   drafts.clear();matches.clear();
-  for (const id of ['tests','requests','my-apps','archived','own-preview','apps','focus-list','session-id','details']) el(id).replaceChildren();
+  for (const id of ['tests','requests','my-apps','archived','own-preview','apps','focus-list','session-id','details','inbox-updates']) el(id).replaceChildren();
   form.reset();
   el('contact').reset();
   el('session-panel').open=false;
@@ -171,7 +199,7 @@ async function refresh(redraw=true) {
   cachedApps=apps;myApps=own;liveTests=tests;liveRequests=requests;
   matches.clear();
   for (const r of requests) {
-    if (r.status!=='pending' && r.status!=='accepted') continue;
+    if (r.status!=='pending' && !exchangeOpen(r,tests)) continue;
     const id=r.sender===me.id?r.target_app:r.own_app;
     if (id && !matches.has(id)) matches.set(id,r);
   }
@@ -181,32 +209,43 @@ async function refresh(redraw=true) {
 for (const b of document.querySelectorAll('.refresh,#catalog-refresh')) b.onclick=action(b,()=>refresh());
 
 let checking=false;
-async function checkSession() {
-  if (!me || checking || signingOut) return;
+async function checkSession(force=false) {
+  if (!me || checking || signingOut || document.hidden) return;
   checking=true;
+  const serial=generation;
   try {
-    if (!await refresh(false) || !me) return;
-    if (modal.open || currentView==='editor' || currentView==='contact' ||
+    const result=await api('/api/workspace/version');
+    if (!me || serial!==generation) return;
+    if (force || result.version!==version) {
+      if (!await refresh(false) || !me) return;
+      version=result.version;
+      dirty=true;
+      renderBadge();
+    }
+    if (!dirty || modal.open || currentView==='editor' || currentView==='contact' ||
         document.activeElement?.matches('textarea,input,select')) return;
+    dirty=false;
     if (currentView==='browse') updatePlan();
     renderView();
-  } catch(e) {if(e.status===401) showSignIn();}
+  } catch(e) {if(e.status===401 && serial===generation) showSignIn();}
   finally {checking=false;}
 }
-window.addEventListener('focus',checkSession);
-window.addEventListener('pageshow',e=>{if(e.persisted) checkSession();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkSession();});
+window.addEventListener('focus',()=>checkSession(true));
+window.addEventListener('pageshow',e=>{if(e.persisted) checkSession(true);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkSession(true);});
+setInterval(()=>checkSession(),3000);
 
 async function start() {
   el('retry').hidden=true;
   el('loading').textContent=tr('Checking your session…');
   try {
     if(!await refresh(false))return;
+    loadLocalActivity();
     memberMode(true);
     renderProfile(true);
     const requested=params.get('screen');
     inboxMode=incomingCount()?'incoming':liveRequests.some(r=>r.status==='pending')?'outgoing':
-      liveRequests.some(r=>r.status==='accepted')?'accepted':'incoming';
+      liveRequests.some(r=>exchangeOpen(r,liveTests))?'accepted':unreadUpdates().length?'history':'incoming';
     showScreen(invite?'browse':requested,false);
     if (invite) {
       const own=activeMine().find(a=>a.id===invite);
