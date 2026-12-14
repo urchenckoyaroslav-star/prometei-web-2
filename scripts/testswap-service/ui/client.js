@@ -87,6 +87,13 @@ function renderBadge() {
 
 function translateUI() {
   translatePage();
+  document.title=publicHero[lang].title;
+  document.querySelector('meta[name="description"]').content=publicHero[lang].description;
+  const canonical=document.querySelector('link[rel="canonical"]');
+  canonical.href=document.querySelector('link[hreflang="'+lang+'"]').href;
+  document.querySelector('meta[property="og:url"]').content=canonical.href;
+  document.querySelector('meta[property="og:title"]').content=publicHero[lang].title;
+  document.querySelector('meta[property="og:description"]').content=publicHero[lang].description;
   for (const [key,label] of navigation) navButtons.get(key).querySelector('span').textContent=tr(label);
   el('home').href='/pilot?lang='+lang;
   el('official').href='https://prometei-web-2.onrender.com/'+(lang==='en'?'':lang+'/')+'testswap/';
@@ -97,10 +104,15 @@ function translateUI() {
 function adaptHeadings() {
   const small=compact.matches;
   el('catalog-heading').textContent=tr(small?'Catalog':'App catalog');
-  el('headline').textContent=tr(me?(small?'Days available':'Find a testing partner'):invite?'You’re invited to test':'Swap app tests');
-  el('lead').textContent=tr(me?(small?'How many days do you have?':'How many days can you test? See open apps that fit your schedule.'):invite?
-    'Sign in to see the app and decide whether to test it.':
-    'Try another developer’s Android app and get feedback on yours. How many days can you test?');
+  const banner=publicHero[lang];
+  const invitation=Boolean(invite&&!me);
+  el('hero-badge').textContent=banner.badge;
+  el('headline').textContent=invitation?tr('You’re invited to test'):banner.headline;
+  el('lead').textContent=invitation?tr('Sign in to see the app and decide whether to test it.'):banner.lead;
+  el('hero-requirement').hidden=invitation;
+  el('hero-question').textContent=banner.requirement;
+  el('hero-rule').textContent=banner.rule;
+  el('hero-source').textContent=banner.source;
 }
 compact.addEventListener?.('change',adaptHeadings);
 el('language').onchange=()=>{

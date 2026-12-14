@@ -1,6 +1,6 @@
 // Quick ID authenticates the website account; v167 additionally proves the messenger contact.
 // The public address is derived from the messenger public key and is never trusted as free text.
-import {pilotPage} from './page.mjs';
+import {renderPilotPage} from './page.mjs';
 import QRCode from 'qrcode';
 import {createHash,randomBytes,randomUUID,createPublicKey,verify} from 'node:crypto';
 
@@ -67,7 +67,7 @@ export async function mountPrometeiId(app,pool,origin){
   res.set('Content-Security-Policy', "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   // Skip a guaranteed 401 for visitors. A cookie never grants access without API authentication.
   const guest = !cookie(req,'__Host-ts-session');
-  res.type('html').send(pilotPage.replaceAll('__PILOT_NONCE__', nonce).replace('__GUEST__',String(guest)).replaceAll('__GUEST_HIDDEN__',guest?'':'hidden').replace('__MEMBER_HIDDEN__',guest?'hidden':''));
+  res.type('html').send(renderPilotPage(req.query.lang).replaceAll('__PILOT_NONCE__', nonce).replace('__GUEST__',String(guest)).replaceAll('__GUEST_HIDDEN__',guest?'':'hidden').replace('__MEMBER_HIDDEN__',guest?'hidden':''));
  });
  app.get('/.well-known/assetlinks.json',(req,res)=>res.json([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.meshnetwork.app","sha256_cert_fingerprints":["2F:A2:24:E0:40:F9:53:23:3C:4B:29:86:62:A0:8E:9F:0D:DD:0A:1E:A6:2C:D3:32:20:EA:EC:79:98:4F:34:B1"]}}]));
  function sendQuickPage(res,html){const nonce=token();res.set('Content-Security-Policy',"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");res.type('html').send(html.replace('__NONCE__',nonce));}

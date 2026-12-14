@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {pilotPage} from './page.mjs';
+import {pilotPage,pilotSitemap,renderPilotPage} from './page.mjs';
 
 const code=readFileSync(new URL('./ui/matching.js',import.meta.url),'utf8');
 const {selectApps,spots,testDay,validAppId,deriveTestingLink,exchangeOpen,partnerUpdates}=vm.runInNewContext(code+
@@ -114,4 +114,27 @@ test('updates show reasons and continuing assignment only to the intended partic
  assert.equal(a.find(e=>e.id==='test-1').test.leave_reason,'access');
  assert.equal(partnerUpdates(requests,tests,'B',now).map(e=>e.id).join(','),'request-s');
  assert.equal(partnerUpdates([],tests,'A',now+31*86400000).length,0);
+});
+
+test('public banners and search metadata exist in all three languages without JavaScript',()=>{
+  const base='https://prometei-id-pilot.onrender.com/pilot';
+  for(const [lang,phrase,rule] of [
+    ['en','Find testers for your Android app','12 testers'],
+    ['ru','Найди тестировщиков для Android-приложения','12 тестировщиков'],
+    ['es','Encuentra testers para tu app Android','12 testers'],
+  ]){
+    const url=lang==='en'?base:base+'?lang='+lang;
+    const page=renderPilotPage(lang);
+    const markup=page.split('<script nonce="__PILOT_NONCE__">')[0];
+    assert.ok(markup.includes('<html lang="'+lang+'">'));
+    assert.ok(markup.includes('<h1 id="headline">'+phrase+'</h1>'));
+    assert.ok(markup.match(/<summary id="hero-question">(.*?)<\/summary>/)[1].includes(rule));
+    assert.ok(markup.includes('<link rel="canonical" href="'+url+'">'));
+    assert.ok(markup.includes('hreflang="'+lang+'" href="'+url+'">'));
+    for(const other of ['en','ru','es','x-default'])assert.ok(markup.includes('rel="alternate" hreflang="'+other+'"'));
+    assert.ok(!markup.includes('__SEO_'));
+    assert.ok(pilotSitemap.includes('<loc>'+url+'</loc>'));
+  }
+  assert.equal(renderPilotPage(['ru','es']),pilotPage);
+  assert.equal(renderPilotPage('<img>'),pilotPage);
 });
