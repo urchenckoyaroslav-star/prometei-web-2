@@ -159,3 +159,25 @@ test('app detail disclosures meet text and focus contrast in both themes',()=>{
   }
   assert.match(css,/#details details>summary\s*\{[^}]*color:var\(--detail-label\)[^}]*min-height:44px/);
 });
+
+test('shared TestSwap button palettes remain readable across both themes and states',()=>{
+  const css=readFileSync(new URL('./ui/controls.css',import.meta.url),'utf8');
+  const themes=[...css.matchAll(/:root(\[data-theme=dark\])?\s*\{([^}]+)\}/g)].map(m=>
+    Object.fromEntries([...m[2].matchAll(/--control-([a-z-]+):\s*(#[0-9a-f]+)\b/g)].map(x=>[x[1],x[2]])));
+  assert.equal(themes.length,2);
+  const luminance=code=>code.slice(1).replace(/^(.)(.)(.)$/,'$1$1$2$2$3$3').match(/../g)
+    .map(hex=>parseInt(hex,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+    .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+  for(const p of [themes[0],{...themes[0],...themes[1]}]){
+    for(const [fg,bg] of [
+      ['fg','bg'],['fg','hover'],['fg','active'],['on-primary','primary'],['on-primary','primary-hover'],
+      ['on-selected','selected'],['on-danger','danger'],['on-danger','danger-hover'],
+      ['on-disabled','disabled'],['on-paypal','paypal'],['on-paypal','paypal-hover'],
+    ]){
+      const values=[luminance(p[fg]),luminance(p[bg])].sort((a,b)=>b-a);
+      assert.ok((values[0]+.05)/(values[1]+.05)>=4.5,fg+' / '+bg);
+    }
+  }
+  assert.ok(pilotPage.includes(css));
+  assert.match(readFileSync(new URL('./prometei-id.mjs',import.meta.url),'utf8'),/quick-id.*data-theme="dark"/);
+});

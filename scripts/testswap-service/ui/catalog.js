@@ -169,7 +169,7 @@ function openApp(app,own,selected) {
       await api('/api/apps/'+encodeURIComponent(app.id),'DELETE');
       closeModal();
       await refresh();
-    });
+    }).className='danger';
   } else if (own) add(box,'p',tr('Archived'));
   else {
     partnerActions(box,app);
