@@ -29,7 +29,7 @@ const schema=[
 'CREATE TABLE IF NOT EXISTS ts_oauth_flows(hash text PRIMARY KEY, verifier text NOT NULL, nonce text NOT NULL, expires_at timestamptz NOT NULL)',
 "CREATE TABLE IF NOT EXISTS ts_apps(id uuid PRIMARY KEY, owner uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, name text NOT NULL, description text NOT NULL, kind text NOT NULL CHECK(kind IN ('closed','prod')), category text NOT NULL, lang text NOT NULL CHECK(lang IN ('en','ru','es')), group_url text, opt_url text, play_url text NOT NULL, target integer NOT NULL CHECK(target BETWEEN 1 AND 200), active boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now())",
 "CREATE TABLE IF NOT EXISTS ts_requests(id uuid PRIMARY KEY, sender uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, recipient uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, target_app uuid REFERENCES ts_apps(id) ON DELETE CASCADE NOT NULL, own_app uuid REFERENCES ts_apps(id) ON DELETE CASCADE, status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','withdrawn')), created_at timestamptz NOT NULL DEFAULT now(), accepted_at timestamptz, CHECK(sender<>recipient))",
-"CREATE UNIQUE INDEX IF NOT EXISTS ts_unique_request ON ts_requests(sender,target_app) WHERE status IN ('pending','accepted')",
+
 'CREATE TABLE IF NOT EXISTS ts_tests(id uuid PRIMARY KEY, request_id uuid REFERENCES ts_requests(id) ON DELETE CASCADE NOT NULL, tester uuid REFERENCES ts_users(id) ON DELETE CASCADE NOT NULL, app_id uuid REFERENCES ts_apps(id) ON DELETE CASCADE NOT NULL, joined_at timestamptz, left_at timestamptz, UNIQUE(request_id,tester,app_id))',
 'CREATE TABLE IF NOT EXISTS ts_notes(test_id uuid REFERENCES ts_tests(id) ON DELETE CASCADE NOT NULL, day integer NOT NULL CHECK(day BETWEEN 1 AND 14), body text NOT NULL CHECK(length(body) BETWEEN 10 AND 1500), recorded_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(test_id,day))'
 ];
@@ -41,6 +41,11 @@ schema.push("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE connam
 schema.push('ALTER TABLE ts_apps ADD COLUMN IF NOT EXISTS duration_days integer NOT NULL DEFAULT 14 CHECK(duration_days BETWEEN 1 AND 20)');
 schema.push('ALTER TABLE ts_tests ADD COLUMN IF NOT EXISTS duration_days integer NOT NULL DEFAULT 14 CHECK(duration_days BETWEEN 1 AND 20)');
 schema.push("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_notes_day_check' AND conrelid='ts_notes'::regclass) THEN ALTER TABLE ts_notes DROP CONSTRAINT ts_notes_day_check; END IF; ALTER TABLE ts_notes ADD CONSTRAINT ts_notes_day_check CHECK(day BETWEEN 1 AND 20); END $$");
+schema.push('ALTER TABLE ts_requests ADD COLUMN IF NOT EXISTS closure_reason text');
+schema.push('ALTER TABLE ts_requests ADD COLUMN IF NOT EXISTS responded_at timestamptz');
+schema.push("UPDATE ts_requests SET responded_at=accepted_at WHERE responded_at IS NULL AND accepted_at IS NOT NULL");
+schema.push("UPDATE ts_requests r SET status='withdrawn',closure_reason='app_archived',responded_at=now() WHERE r.status='pending' AND EXISTS (SELECT 1 FROM ts_apps a WHERE NOT a.active AND a.id IN (r.target_app,r.own_app))");
+schema.push("DO $$ BEGIN PERFORM pg_advisory_xact_lock(26121481); CREATE UNIQUE INDEX IF NOT EXISTS ts_unique_pending_request ON ts_requests(sender,target_app) WHERE status='pending'; DROP INDEX IF EXISTS ts_unique_request; END $$");
 for(const statement of schema)await pool.query(statement);
 const token=()=>randomBytes(32).toString('base64url');
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -149,7 +154,20 @@ async function ownApps(req) {
 app.get('/api/my-apps',auth,async(req,res)=>res.json(await ownApps(req)));
 app.post('/api/apps',auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('INSERT INTO ts_apps(id,owner,name,description,kind,category,lang,group_url,opt_url,play_url,target,duration_days) SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12 WHERE (SELECT count(*) FROM ts_apps WHERE owner=$2 AND active)<50 RETURNING *',[randomUUID(),req.uid,...v]);if(!r)return error(res,409,'app_limit');res.status(201).json(r)});
 app.patch('/api/apps/:id',idGuard,auth,async(req,res)=>{const v=appInput(req.body);if(!v)return error(res,400,'invalid_app');const r=await one('UPDATE ts_apps SET name=$3,description=$4,kind=$5,category=$6,lang=$7,group_url=$8,opt_url=$9,play_url=$10,target=$11,duration_days=$12 WHERE id=$1 AND owner=$2 RETURNING *',[req.params.id,req.uid,...v]);if(!r)return error(res,404,'not_found');res.json(r)});
-app.delete('/api/apps/:id',idGuard,auth,async(req,res)=>{const r=await one('UPDATE ts_apps SET active=false WHERE id=$1 AND owner=$2 RETURNING id',[req.params.id,req.uid]);if(!r)return error(res,404,'not_found');res.json({ok:true})});
+// Archive first under the app lock, then close pending invites in either direction.
+app.delete('/api/apps/:id',idGuard,auth,async(req,res)=>{
+ const c=await pool.connect();
+ try{
+  await c.query('BEGIN');
+  const archived=(await c.query('UPDATE ts_apps SET active=false WHERE id=$1 AND owner=$2 RETURNING id',[req.params.id,req.uid])).rows[0];
+  if(!archived){await c.query('ROLLBACK');return error(res,404,'not_found')}
+  await c.query(`WITH closing AS (
+    SELECT id FROM ts_requests WHERE status='pending' AND (target_app=$1 OR own_app=$1) ORDER BY id FOR UPDATE
+  ) UPDATE ts_requests r SET status='withdrawn',closure_reason='app_archived',responded_at=now() FROM closing WHERE r.id=closing.id`,[archived.id]);
+  await c.query('COMMIT');
+  res.json({ok:true});
+ }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+});
 async function invitations(req) {
  return (await query(`
    SELECT r.*,a.name AS target_name,o.name AS own_name,s.display_name AS sender_name,t.display_name AS recipient_name
@@ -163,28 +181,51 @@ app.get('/api/requests',auth,async(req,res)=>res.json(await invitations(req)));
 app.post('/api/requests',auth,async(req,res)=>{
  if(!contactValid(req.user.prometei_contact))return error(res,409,'prometei_contact_required');
  const {target_app,own_app}=req.body??{};if(!uuid(target_app)||own_app!=null&&!uuid(own_app))return error(res,400,'invalid_id');
- const target=await one('SELECT id,owner FROM ts_apps WHERE id=$1 AND active',[target_app]);if(!target||target.owner===req.uid)return error(res,404,'not_found');
- if(own_app&&!await one('SELECT id FROM ts_apps WHERE id=$1 AND owner=$2 AND active',[own_app,req.uid]))return error(res,400,'invalid_own_app');
- const count=await one("SELECT count(*)::int AS n FROM ts_requests WHERE sender=$1 AND created_at>now()-interval '24 hours'",[req.uid]);if(count.n>=20)return error(res,429,'request_limit');
- const r=await one('INSERT INTO ts_requests(id,sender,recipient,target_app,own_app) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING *',[randomUUID(),req.uid,target.owner,target_app,own_app??null]);if(!r)return error(res,409,'duplicate_request');res.status(201).json(r);
+ const c=await pool.connect();
+ try{
+  await c.query('BEGIN');
+  // All invitation paths lock relevant apps in UUID order before touching requests.
+  const apps=(await c.query('SELECT id,owner FROM ts_apps WHERE active AND (id=$1 OR id=$2) ORDER BY id FOR SHARE',[target_app,own_app??null])).rows;
+  const target=apps.find(a=>a.id===target_app.toLowerCase());
+  if(!target||target.owner===req.uid){await c.query('ROLLBACK');return error(res,404,'not_found')}
+  if(own_app&&!apps.some(a=>a.id===own_app.toLowerCase()&&a.owner===req.uid)){await c.query('ROLLBACK');return error(res,400,'invalid_own_app')}
+  const duplicate=(await c.query(`SELECT 1 FROM ts_requests r WHERE r.sender=$1 AND r.target_app=$2 AND
+    (r.status='pending' OR (r.status='accepted' AND EXISTS (
+      SELECT 1 FROM ts_tests t WHERE t.request_id=r.id AND t.left_at IS NULL
+        AND (t.joined_at IS NULL OR now() < t.joined_at + t.duration_days * interval '24 hours')
+    ))) LIMIT 1`,[req.uid,target_app])).rows[0];
+  if(duplicate){await c.query('ROLLBACK');return error(res,409,'duplicate_request')}
+  const count=(await c.query("SELECT count(*)::int AS n FROM ts_requests WHERE sender=$1 AND created_at>now()-interval '24 hours'",[req.uid])).rows[0];
+  if(count.n>=20){await c.query('ROLLBACK');return error(res,429,'request_limit')}
+  const r=(await c.query('INSERT INTO ts_requests(id,sender,recipient,target_app,own_app) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING *',[randomUUID(),req.uid,target.owner,target_app,own_app??null])).rows[0];
+  if(!r){await c.query('ROLLBACK');return error(res,409,'duplicate_request')}
+  await c.query('COMMIT');
+  res.status(201).json(r);
+ }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
 });
 app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
  const status=req.body?.status;if(!['accepted','declined','withdrawn'].includes(status))return error(res,400,'invalid_status');
- const c=await pool.connect();try{await c.query('BEGIN');const r=(await c.query("SELECT * FROM ts_requests WHERE id=$1 AND status='pending' FOR UPDATE",[req.params.id])).rows[0];if(!r||(status==='withdrawn'?r.sender!==req.uid:r.recipient!==req.uid)){await c.query('ROLLBACK');return error(res,404,'not_found')}
+ const c=await pool.connect();try{await c.query('BEGIN');
+ let apps=[];
+ if(status==='accepted'){
+  const pending=(await c.query("SELECT target_app,own_app FROM ts_requests WHERE id=$1 AND recipient=$2 AND status='pending'",[req.params.id,req.uid])).rows[0];
+  if(!pending){await c.query('ROLLBACK');return error(res,404,'not_found')}
+  apps=(await c.query('SELECT id,owner,target,duration_days FROM ts_apps WHERE active AND (id=$1 OR id=$2) ORDER BY id FOR UPDATE',[pending.target_app,pending.own_app])).rows;
+ }
+ const r=(await c.query("SELECT * FROM ts_requests WHERE id=$1 AND status='pending' FOR UPDATE",[req.params.id])).rows[0];if(!r||(status==='withdrawn'?r.sender!==req.uid:r.recipient!==req.uid)){await c.query('ROLLBACK');return error(res,404,'not_found')}
  if(status==='accepted'){
  if(!contactValid(req.user.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'prometei_contact_required')}
  const sender=(await c.query('SELECT prometei_contact FROM ts_users WHERE id=$1',[r.sender])).rows[0];if(!contactValid(sender?.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'partner_contact_required')}
- const apps=(await c.query('SELECT id,owner,target,duration_days FROM ts_apps WHERE active AND (id=$1 OR id=$2) ORDER BY id FOR UPDATE',[r.target_app,r.own_app])).rows;
  if(apps.length!==(r.own_app?2:1)){await c.query('ROLLBACK');return error(res,409,'app_inactive')}
  for(const a of apps){const tester=a.id===r.target_app?r.sender:r.recipient;
   const expectedOwner=a.id===r.target_app?r.recipient:r.sender;
   if(a.owner!==expectedOwner){await c.query('ROLLBACK');return error(res,409,'app_inactive')}
-  const existing=(await c.query('SELECT count(DISTINCT tester)::int AS n,COALESCE(bool_or(tester=$2),false) AS duplicate FROM ts_tests WHERE app_id=$1 AND left_at IS NULL',[a.id,tester])).rows[0];
+  const existing=(await c.query('SELECT count(DISTINCT tester)::int AS n,COALESCE(bool_or(tester=$2),false) AS already_counted,COALESCE(bool_or(tester=$2 AND (joined_at IS NULL OR now() < joined_at + duration_days * interval \'24 hours\')),false) AS duplicate FROM ts_tests WHERE app_id=$1 AND left_at IS NULL',[a.id,tester])).rows[0];
   if(existing.duplicate){await c.query('ROLLBACK');return error(res,409,'tester_already_assigned')}
-  if(existing.n>=Math.min(a.target,50)){await c.query('ROLLBACK');return error(res,409,'tester_goal_reached')}
+  if(!existing.already_counted&&existing.n>=Math.min(a.target,50)){await c.query('ROLLBACK');return error(res,409,'tester_goal_reached')}
   await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id,duration_days) VALUES($1,$2,$3,$4,$5)',[randomUUID(),r.id,tester,a.id,a.duration_days]);
  }}
- await c.query("UPDATE ts_requests SET status=$2,accepted_at=CASE WHEN $2='accepted' THEN now() ELSE NULL END WHERE id=$1",[r.id,status]);await c.query('COMMIT');res.json({ok:true});
+ await c.query("UPDATE ts_requests SET status=$2,responded_at=now(),accepted_at=CASE WHEN $2='accepted' THEN now() ELSE NULL END WHERE id=$1",[r.id,status]);await c.query('COMMIT');res.json({ok:true});
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
 });
 async function testsForUser(req) {
