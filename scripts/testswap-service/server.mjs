@@ -185,7 +185,7 @@ app.post('/api/requests',auth,async(req,res)=>{
  try{
   await c.query('BEGIN');
   // All invitation paths lock relevant apps in UUID order before touching requests.
-  const apps=(await c.query('SELECT id,owner FROM ts_apps WHERE active AND (id=$1 OR id=$2) ORDER BY id FOR SHARE',[target_app,own_app??null])).rows;
+  const apps=(await c.query('SELECT id,owner FROM ts_apps WHERE active AND (id=$1 OR id=$2) ORDER BY id FOR UPDATE',[target_app,own_app??null])).rows;
   const target=apps.find(a=>a.id===target_app.toLowerCase());
   if(!target||target.owner===req.uid){await c.query('ROLLBACK');return error(res,404,'not_found')}
   if(own_app&&!apps.some(a=>a.id===own_app.toLowerCase()&&a.owner===req.uid)){await c.query('ROLLBACK');return error(res,400,'invalid_own_app')}
@@ -195,6 +195,14 @@ app.post('/api/requests',auth,async(req,res)=>{
         AND (t.joined_at IS NULL OR now() < t.joined_at + t.duration_days * interval '24 hours')
     ))) LIMIT 1`,[req.uid,target_app])).rows[0];
   if(duplicate){await c.query('ROLLBACK');return error(res,409,'duplicate_request')}
+  if(own_app){
+   const reverse=(await c.query(`SELECT 1 FROM ts_requests r WHERE r.sender=$1 AND r.recipient=$2 AND r.target_app=$3 AND r.own_app=$4
+     AND (r.status='pending' OR (r.status='accepted' AND EXISTS (
+       SELECT 1 FROM ts_tests t WHERE t.request_id=r.id AND t.left_at IS NULL
+         AND (t.joined_at IS NULL OR now() < t.joined_at + t.duration_days * interval '24 hours')
+     ))) LIMIT 1`,[target.owner,req.uid,own_app,target_app])).rows[0];
+   if(reverse){await c.query('ROLLBACK');return error(res,409,'reverse_request_exists')}
+  }
   const count=(await c.query("SELECT count(*)::int AS n FROM ts_requests WHERE sender=$1 AND created_at>now()-interval '24 hours'",[req.uid])).rows[0];
   if(count.n>=20){await c.query('ROLLBACK');return error(res,429,'request_limit')}
   const r=(await c.query('INSERT INTO ts_requests(id,sender,recipient,target_app,own_app) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING *',[randomUUID(),req.uid,target.owner,target_app,own_app??null])).rows[0];
@@ -224,7 +232,11 @@ app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
   if(existing.duplicate){await c.query('ROLLBACK');return error(res,409,'tester_already_assigned')}
   if(!existing.already_counted&&existing.n>=Math.min(a.target,50)){await c.query('ROLLBACK');return error(res,409,'tester_goal_reached')}
   await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id,duration_days) VALUES($1,$2,$3,$4,$5)',[randomUUID(),r.id,tester,a.id,a.duration_days]);
- }}
+  }
+  if(r.own_app){
+   await c.query("UPDATE ts_requests SET status='withdrawn',closure_reason='matching_accepted',responded_at=now() WHERE sender=$1 AND recipient=$2 AND target_app=$3 AND own_app=$4 AND status='pending'",[r.recipient,r.sender,r.own_app,r.target_app]);
+  }
+ }
  await c.query("UPDATE ts_requests SET status=$2,responded_at=now(),accepted_at=CASE WHEN $2='accepted' THEN now() ELSE NULL END WHERE id=$1",[r.id,status]);await c.query('COMMIT');res.json({ok:true});
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
 });
