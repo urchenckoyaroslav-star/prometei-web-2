@@ -1,5 +1,5 @@
 const languages=['en','ru','es'];
-const preferred=new URLSearchParams(location.search).get('lang') || navigator.language.slice(0,2);
+const preferred=new URLSearchParams(location.search).get('lang') || 'en';
 let lang=languages.includes(preferred)?preferred:'en';
 const labels=new Map([
   ["There is already an invitation or exchange for these apps. Check Invitations.",["Для этой пары уже есть приглашение или обмен. Проверьте раздел «Приглашения».","Ya existe una invitación o intercambio para estas apps. Revisa Invitaciones."]],

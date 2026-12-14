@@ -66,6 +66,11 @@ main:focus {outline:none}
 .eyebrow i {background:#15a27c;box-shadow:0 0 0 4px #15a27c20;margin-inline-start:4px}
 .hero h1 {font-size:clamp(2rem,3.35vw,3.22rem);font-weight:800;letter-spacing:-.05em;margin:8px 0}
 #lead {font-size:1.04rem;max-width:55ch;color:#4c4670;line-height:1.45}
+.hero-requirement {margin:10px 0 0;max-width:57ch;font-size:.86rem;line-height:1.4}
+.hero-requirement summary {cursor:pointer;color:var(--brand);font-weight:700}
+.hero-requirement p {margin:6px 0 0}
+.public-languages {display:flex;flex-wrap:wrap;gap:12px;margin-block:8px}
+[data-theme=dark] .hero-requirement summary {color:#e0dcff}
 #forecast {font-size:.88rem;color:#43366b;margin-top:9px}
 #forecast:empty,#filter-count:empty,#focus-list:empty {display:none}
 .duo {width:93%;max-height:269px;justify-self:center;align-self:center}
