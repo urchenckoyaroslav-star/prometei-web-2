@@ -165,7 +165,20 @@ body:has(dialog[open]) {overflow:hidden}
 #details .identity {margin-top:14px;clear:both}
 #detail-name {font-size:1.4rem}
 #details .meter {margin:16px 0}
-#details details,.swap-links,.contact-block {padding:14px;background:#f6f6fc;border-radius:14px;margin:14px 0}
+/* These surfaces share their theme tokens; avoid a light panel beneath dark-mode labels. */
+:root {
+  --detail-surface:#f2effa;--detail-hover:#e9e3f8;--detail-edge:#86799e;
+  --detail-label:#30255d;--detail-focus:#5132b5;
+}
+#details details,.swap-links,.contact-block {padding:14px;background:var(--detail-surface);border:1px solid var(--detail-edge);border-radius:14px;margin:14px 0}
+#details details {padding:0 13px}
+#details details>summary {
+  color:var(--detail-label);font-weight:750;min-height:44px;line-height:1.45;
+  padding:11px 7px;border-radius:8px;margin:4px -3px;
+}
+#details details>summary:hover {background:var(--detail-hover)}
+#details details>summary:focus-visible {outline:2px solid var(--detail-focus);outline-offset:1px}
+#details details>summary::marker {color:var(--detail-label)}
 #details label {margin-block:14px}
 #details>button {width:100%;margin-top:10px}
 #details .actions button {flex:1}
@@ -348,10 +361,12 @@ footer a {color:#4b4d72}
 :root[data-theme=dark] {
   color-scheme:only dark;
   --ink:#f5f5ff;--muted:#b9bed6;--line:#34374d;--brand:#baaaff;--pale:#322c54;
+  --detail-surface:#26283f;--detail-hover:#343050;--detail-edge:#79769e;
+  --detail-label:#f1edff;--detail-focus:#c6b5ff;
   background:#111323;
 }
 [data-theme=dark] :is(header,nav,.panel,.steps li,dialog,.empty,.test,.swap-inbox-card) {background:#191c30}
-[data-theme=dark] :where(input,textarea,select,button,.btn,code,.swap-step,.days span,#details details,.swap-links,.contact-block,.swap-exchange div) {background:#21243c;border-color:#41445e}
+[data-theme=dark] :where(input,textarea,select,button,.btn,code,.swap-step,.days span,.swap-exchange div) {background:#21243c;border-color:#41445e}
 [data-theme=dark] :is(input,textarea)::placeholder {color:#abaec9}
 [data-theme=dark] :is(summary,.swap-step-num,nav button[aria-current],.choices [aria-pressed=true],#focus-list button) {color:#d7ccff}
 [data-theme=dark] nav button {background:transparent}
