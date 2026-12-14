@@ -204,10 +204,10 @@ function renderCatalog() {
   const extras=[f.kind,f.category,f.lang,f.open].filter(Boolean).length;
   const filtered=!!(limit||extras||f.text.trim());
   el('filter-count').textContent=extras||'';
-  el('reset').hidden=!filtered;
   root.replaceChildren();
   preview.replaceChildren();
   const list=selectApps(cachedApps,f,matches,tr);
+  el('reset').hidden=!filtered || !list.length;
   const mine=selectApps(activeMine(),f,new Map(),tr);
   el('catalog-count').textContent=tr('Partner apps')+' · '+list.length;
   for(const app of list.slice(0,visible)) card(root,app);
@@ -215,10 +215,7 @@ function renderCatalog() {
   if (!list.length) {
     if (filtered) {
       if (!mine.length) el('catalog-count').textContent=tr('No matching apps');
-      empty(root,'No open match for these filters.','Reset filters',()=>{
-        resetFilters();
-        el('search').focus();
-      });
+      empty(root,'No open match for these filters.','Reset filters',resetFilters);
     } else if (!mine.length) empty(root,'No partner apps yet. Publish yours and share the link.','Add app',()=>editApp());
   }
   shelf.hidden=!mine.length;
@@ -245,6 +242,7 @@ function resetFilters() {
   limit=0;
   updatePlan();
   updateResults();
+  el('search').focus();
 }
 el('filter-toggle').onclick=()=>{
   const panel=el('filters');
