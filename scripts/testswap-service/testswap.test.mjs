@@ -182,3 +182,20 @@ test('shared TestSwap button palettes remain readable across both themes and sta
   assert.ok(pilotPage.includes(css));
   assert.match(readFileSync(new URL('./prometei-id.mjs',import.meta.url),'utf8'),/quick-id.*data-theme="dark"/);
 });
+
+test('the public Android testing guide is rendered before JavaScript in all search locales',()=>{
+  for(const [lang,title,term] of [
+    ['en','Find Android testers','12 testers'],
+    ['ru','Поиск тестировщиков Android','12 тестировщиков'],
+    ['es','Encuentra testers de Android','12 testers'],
+  ]){
+    const markup=renderPilotPage(lang).split('<script nonce="__PILOT_NONCE__">')[0];
+    const guide=markup.split('id="closed-testing-guide"')[1].split('id="market"')[0];
+    assert.ok(guide.includes(title));
+    assert.ok(guide.includes(term));
+    assert.ok(guide.includes('support.google.com/googleplay/android-developer/answer/14151465'));
+    assert.ok(guide.includes('lang='+lang+'&amp;next=browse'));
+    assert.equal((guide.match(/<h3 /g)||[]).length,3);
+    assert.doesNotMatch(guide,/__HELP_[A-Za-z]+__/);
+  }
+});
