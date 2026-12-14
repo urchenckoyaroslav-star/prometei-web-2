@@ -48,7 +48,9 @@ export const pilotSitemap = '<?xml version="1.0" encoding="UTF-8"?>' +
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const client = 'const publicHero = ' + JSON.stringify(hero).replaceAll('<', '\\u003c') + ';\n' +
   ['i18n','matching','workspace','catalog','client'].map(name => read('./ui/' + name + '.js')).join('\n');
-const template = read('./testswap-pilot.html').replace('/* styles */', () => read('./ui/styles.css'));
+export const controlPalette = read('./ui/controls.css');
+const template = read('./testswap-pilot.html').replace('/* styles */', () =>
+  '@layer testswap-base {\n' + read('./ui/styles.css') + '\n}\n' + controlPalette);
 const pages = new Map(languages.map(lang => {
   const fields = {...hero[lang], lang, url:urls[lang]};
   return [lang, template

@@ -1,0 +1,76 @@
+/* Shared button palette for the workspace and the Quick ID sign-in page. */
+:root {
+  --control-bg:#f4f1ff; --control-fg:#2c2254; --control-edge:#8776af;
+  --control-hover:#e8e0ff; --control-active:#ded1ff;
+  --control-primary:#5734c4; --control-primary-hover:#4423a8; --control-on-primary:#fff;
+  --control-selected:#e1d6ff; --control-on-selected:#35206e; --control-selected-edge:#7958b2;
+  --control-danger:#faedf2; --control-danger-hover:#f3dbe4; --control-on-danger:#862440; --control-danger-edge:#ab647e;
+  --control-disabled:#e9e7ef; --control-on-disabled:#605a70; --control-disabled-edge:#8a8198;
+  --control-focus:#5632be;
+  --control-paypal:#ffce39; --control-paypal-hover:#ffdb6e; --control-on-paypal:#10234e; --control-paypal-edge:#846000;
+}
+:root[data-theme=dark] {
+  --control-bg:#29263f; --control-fg:#f2edff; --control-edge:#887eaf;
+  --control-hover:#393252; --control-active:#49395f;
+  --control-primary:#6340ce; --control-primary-hover:#5230b7; --control-on-primary:#fff;
+  --control-selected:#49366d; --control-on-selected:#fbf7ff; --control-selected-edge:#b19ae2;
+  --control-danger:#442637; --control-danger-hover:#563045; --control-on-danger:#ffd8e3; --control-danger-edge:#ba7c94;
+  --control-disabled:#282638; --control-on-disabled:#ada5bd; --control-disabled-edge:#7f758e;
+  --control-focus:#decfff;
+}
+:is(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action) {
+  --button-bg:var(--control-bg); --button-fg:var(--control-fg); --button-edge:var(--control-edge);
+  --button-hover:var(--control-hover); --button-active:var(--control-active);
+  background:var(--button-bg); color:var(--button-fg);
+  border:1px solid var(--button-edge);
+}
+:is(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):hover:not(:disabled) {
+  background:var(--button-hover); color:var(--button-fg); border-color:var(--button-edge);
+}
+:is(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):active:not(:disabled) {
+  background:var(--button-active);
+}
+:is(button, .btn, a.give, a.swap-step, select, .quick-id a.action):disabled,
+:is(button, .btn, a.give, a.swap-step, select, .quick-id a.action)[aria-disabled=true] {
+  --button-bg:var(--control-disabled); --button-fg:var(--control-on-disabled); --button-edge:var(--control-disabled-edge);
+  --button-hover:var(--control-disabled); --button-active:var(--control-disabled);
+  cursor:default; opacity:1;
+}
+/* Transparent text buttons still get an unmistakable hover and focus. */
+:is(nav button, .quiet) {background:transparent;border-color:transparent}
+:is(button,.btn).primary, button.match, button.swap-primary,
+.quick-id :is(#start, #open, #install) {
+  --button-bg:var(--control-primary); --button-hover:var(--control-primary-hover);
+  --button-active:var(--control-primary-hover); --button-fg:var(--control-on-primary); --button-edge:var(--control-selected-edge);
+}
+:is(button,.btn).primary:disabled, .quick-id #start:disabled {
+  --button-bg:var(--control-disabled); --button-hover:var(--control-disabled);
+  --button-active:var(--control-disabled); --button-fg:var(--control-on-disabled); --button-edge:var(--control-disabled-edge);
+}
+:is(button[aria-pressed=true],button[aria-current],button[aria-expanded=true],details[open]>summary) {
+  --button-bg:var(--control-selected); --button-fg:var(--control-on-selected); --button-edge:var(--control-selected-edge);
+  --button-hover:var(--control-selected); --button-active:var(--control-selected);
+  background:var(--button-bg);border-color:var(--button-edge);
+}
+:is(.danger,#remove) {
+  --button-bg:var(--control-danger);--button-fg:var(--control-on-danger);--button-edge:var(--control-danger-edge);
+  --button-hover:var(--control-danger-hover);--button-active:var(--control-danger-hover);
+}
+#paypal-donate {
+  --button-bg:var(--control-paypal);--button-fg:var(--control-on-paypal);--button-edge:var(--control-paypal-edge);
+  --button-hover:var(--control-paypal-hover);--button-active:var(--control-paypal-hover);
+}
+#paypal-copy {min-height:44px}
+#bot .icon,.give .icon {stroke:currentColor}
+.give .icon {fill:none}
+button.match:hover {filter:none}
+summary {
+  border-radius:10px;min-height:44px;line-height:1.4;
+  padding:10px 9px;font-weight:700;
+}
+summary::marker {color:var(--button-fg)}
+#details details>summary {padding-inline:8px;margin:4px -3px}
+:is(button, .btn, a.quiet, a.give, a.swap-step, select, summary, .quick-id a.action):focus-visible {
+  outline:3px solid var(--control-focus);outline-offset:2px;
+  box-shadow:0 0 0 2px Canvas;
+}
