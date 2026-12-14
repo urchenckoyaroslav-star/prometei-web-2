@@ -512,3 +512,9 @@ footer a {color:#4b4d72}
 
 #signin-hint {margin-top:11px;font-size:.88rem;color:#4c4670}
 [data-theme=dark] #signin-hint {color:#e0dcff}
+
+.testing-help {scroll-margin-top:90px}
+.testing-help-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px;margin:18px 0 12px}
+.testing-help-grid>section {padding:14px;border:1px solid var(--line);border-radius:12px}
+.testing-help-grid p:last-child {margin-bottom:0}
+.testing-help>a.btn {width:max-content;max-width:100%}

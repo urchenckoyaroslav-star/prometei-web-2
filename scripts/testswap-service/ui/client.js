@@ -87,6 +87,8 @@ function renderBadge() {
 
 function translateUI() {
   translatePage();
+  for(const node of document.querySelectorAll('[data-testing-help]'))node.textContent=publicTestingHelp[lang][node.dataset.testingHelp];
+  el('testing-help-start').href='/auth/prometei?start=1&lang='+lang+'&next=browse';
   document.title=publicHero[lang].title;
   document.querySelector('meta[name="description"]').content=publicHero[lang].description;
   const canonical=document.querySelector('link[rel="canonical"]');

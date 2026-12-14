@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {testingHelp} from './testing-guide.mjs';
 
 const root = 'https://prometei-id-pilot.onrender.com/pilot';
 const hero = {
@@ -46,7 +47,8 @@ export const pilotSitemap = '<?xml version="1.0" encoding="UTF-8"?>' +
 
 // Assemble once at startup. The route adds its unique nonce to each response.
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
-const client = 'const publicHero = ' + JSON.stringify(hero).replaceAll('<', '\\u003c') + ';\n' +
+const clientHelp = 'const publicTestingHelp = ' + JSON.stringify(testingHelp).replaceAll('<', '\\u003c') + ';\n';
+const client = clientHelp + 'const publicHero = ' + JSON.stringify(hero).replaceAll('<', '\\u003c') + ';\n' +
   ['i18n','matching','workspace','catalog','client'].map(name => read('./ui/' + name + '.js')).join('\n');
 export const controlPalette = read('./ui/controls.css');
 const template = read('./testswap-pilot.html').replace('/* styles */', () =>
@@ -55,6 +57,7 @@ const pages = new Map(languages.map(lang => {
   const fields = {...hero[lang], lang, url:urls[lang]};
   return [lang, template
     .replace(/__SEO_([a-z]+)__/g, (_, name) => escape(fields[name]))
+    .replace(/__HELP_([A-Za-z]+)__/g, (_, name) => escape(testingHelp[lang][name]))
     .replace('<!-- SEO alternatives -->', () => alternatives)
     .replace('<!-- Language links -->', () => languageLinks)
     .replace('/* client */', () => client)];
