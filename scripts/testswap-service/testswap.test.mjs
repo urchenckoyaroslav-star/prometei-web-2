@@ -138,3 +138,24 @@ test('public banners and search metadata exist in all three languages without Ja
   assert.equal(renderPilotPage(['ru','es']),pilotPage);
   assert.equal(renderPilotPage('<img>'),pilotPage);
 });
+
+test('app detail disclosures meet text and focus contrast in both themes',()=>{
+  const css=readFileSync(new URL('./ui/styles.css',import.meta.url),'utf8');
+  const declarations=[...css.matchAll(/(:root(?:\[data-theme=dark\])?)\s*\{([^}]+)\}/g)];
+  const lum=hex=>{
+    const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255)
+      .map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+    return .2126*r+.7152*g+.0722*b;
+  };
+  const ratio=(a,b)=>{const values=[lum(a),lum(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05);};
+  for(const theme of [':root',':root[data-theme=dark]']){
+    const pal=Object.fromEntries(declarations.filter(m=>m[1]===theme)
+      .flatMap(m=>[...m[2].matchAll(/--detail-([a-z]+):\s*(#[0-9a-f]{6})/g)].map(x=>[x[1],x[2]])));
+    for(const bg of [pal.surface,pal.hover]){
+      assert.ok(ratio(pal.label,bg)>=4.5,theme+' readable label');
+      assert.ok(ratio(pal.focus,bg)>=3,theme+' visible focus');
+    }
+    assert.ok(ratio(pal.edge,pal.surface)>=3,theme+' visible boundary');
+  }
+  assert.match(css,/#details details>summary\s*\{[^}]*color:var\(--detail-label\)[^}]*min-height:44px/);
+});
