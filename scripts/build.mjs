@@ -11,7 +11,7 @@ import {generateCryptoAtlas} from './build-crypto-atlas.mjs';
 import {generateWeeklyNews} from './build-news.mjs';
 import {generateLunarProi} from './build-lunar-proi.mjs';
 import {generateTestSwap} from './build-testswap.mjs';
-import {refreshRussianHome} from './refresh-russian-home.mjs';
+import {refreshHome} from './refresh-russian-home.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
@@ -594,9 +594,13 @@ function enforceRenderOrigin(directory){
   return {rewritten,checked};
 }
 if (renderEditorial) {
-  const home = path.join(output,'ru','index.html');
-  fs.writeFileSync(home, refreshRussianHome(fs.readFileSync(home,'utf8')));
+  const published = new Set(urls);
+  for (const locale of locales) {
+    const home = path.join(output,locale==='en'?'':locale,'index.html');
+    fs.writeFileSync(home, refreshHome(fs.readFileSync(home,'utf8'),locale,published));
+  }
   fs.copyFileSync(path.join(source,'scripts','ru-home.css'),path.join(output,'ru-home.css'));
+  console.log('MULTILINGUAL_MASTHEAD_PASS',locales.join(','));
 }
 const originGuard=enforceRenderOrigin(output);
 const finalRobots=fs.readFileSync(path.join(output,'robots.txt'),'utf8');
