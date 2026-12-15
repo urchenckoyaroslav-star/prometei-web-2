@@ -5,13 +5,13 @@ const root = 'https://prometei-id-pilot.onrender.com/pilot';
 const hero = {
   en: {
     badge: 'Free Android app testing',
-    headline: 'Find testers for your Android app',
+    headline: '12 Testers for Android',
     lead: 'Find beta testers for Google Play or swap tests with another developer. Try each other’s apps on real Android devices and share useful feedback.',
     requirement: 'Need 12 testers for a Google Play closed test?',
     rule: 'For newer personal developer accounts, Google Play requires at least 12 testers to stay opted in for 14 days in a row before you apply for production access.',
     source: 'Google Play requirements',
-    title: 'Find Android Beta Testers for Google Play | TestSwap',
-    description: 'Find Android beta testers for Google Play closed testing. Swap app tests for free, share feedback, and track testing days on TestSwap by PROMETEI.',
+    title: '12 Testers for Android | TestSwap by PROMETEI',
+    description: 'Find 12 testers for Google Play closed testing. TestSwap by PROMETEI is a free Android testing exchange for real devices, feedback, and progress tracking.',
   },
   ru: {
     badge: 'Бесплатное тестирование Android',
@@ -20,7 +20,7 @@ const hero = {
     requirement: 'Нужны 12 тестировщиков для закрытого теста Google Play?',
     rule: 'Для новых личных аккаунтов Google Play требует, чтобы не менее 12 тестировщиков оставались участниками закрытого теста 14 дней подряд до подачи заявки на доступ к публикации.',
     source: 'Требования Google Play',
-    title: 'Тестировщики Android для закрытого теста Google Play | TestSwap',
+    title: '12 тестировщиков для Android | TestSwap от PROMETEI',
     description: 'Найди бета-тестировщиков для Android и закрытого теста Google Play. Бесплатно обменивайся тестами, отчётами об ошибках и отзывами в TestSwap от PROMETEI.',
   },
   es: {
@@ -30,7 +30,7 @@ const hero = {
     requirement: '¿Necesitas 12 testers para una prueba cerrada de Google Play?',
     rule: 'Para las cuentas personales de desarrollador más recientes, Google Play exige al menos 12 testers inscritos durante 14 días consecutivos antes de solicitar acceso a producción.',
     source: 'Requisitos de Google Play',
-    title: 'Beta testers para pruebas cerradas de Google Play | TestSwap',
+    title: '12 testers para Android | TestSwap de PROMETEI',
     description: 'Encuentra beta testers para tu app Android en Google Play. Intercambia pruebas gratis, comparte comentarios y registra el progreso en TestSwap de PROMETEI.',
   },
 };
@@ -43,7 +43,7 @@ const alternatives = [...languages, 'x-default'].map(lang =>
 const languageLinks = languages.map(lang => '<a href="' + escape(urls[lang]) + '" hreflang="' + lang + '" lang="' + lang + '">' + languageNames[lang] + '</a>').join(' ');
 export const pilotSitemap = '<?xml version="1.0" encoding="UTF-8"?>' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-  languages.map(lang => '<url><loc>' + escape(urls[lang]) + '</loc><lastmod>2026-12-14</lastmod></url>').join('') + '</urlset>';
+  languages.map(lang => '<url><loc>' + escape(urls[lang]) + '</loc><lastmod>2026-12-15</lastmod></url>').join('') + '</urlset>';
 
 // Assemble once at startup. The route adds its unique nonce to each response.
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
