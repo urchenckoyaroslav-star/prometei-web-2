@@ -1,37 +1,268 @@
-// The Russian Render homepage has a compact masthead, with no sideways navigation.
-const articleLinks = [
-  ['/ru/guides/', 'Все статьи о связи'],
-  ['/ru/aegis/meet-lab/', 'Постквантовая защита · Meet Lab'],
-  ['/ru/original/connection-modes/', 'Bluetooth, Wi-Fi, интернет и Mixed'],
-  ['/ru/original/radar/', 'Как работает радар PROMETEI'],
-  ['/ru/original/messenger-comparison/', 'Сравнение мессенджеров'],
-];
-const projectLinks = [
-  ['#ecosystem', 'Приложения'], ['/portfolio', 'Портфолио'],
-  ['/ru/crypto-atlas/proi/', 'PROI'], ['/crypto-atlas/', 'Crypto Atlas · EN'],
-  ['/news/', 'Новости мира · EN'], ['/ru/fm', 'Прометей FM'],
-  ['#story', 'Наша история'], ['/support', 'Поддержка'], ['/site-map/', 'Карта сайта'],
-];
-const links = items => items.map(([href, label]) => '<a href="' + href + '">' + label + '</a>').join('');
-const group = (label, items, scope) => '<details class="signal-group" name="signal-' + scope + '"><summary>' + label + '</summary><div class="signal-group-panel">' + links(items) + '</div></details>';
-const nav = scope => '<a href="#network">Мессенджер</a><a href="#features">Возможности</a>' +
-  group('Статьи', articleLinks, scope) + group('Проекты', projectLinks, scope) +
-  '<a class="signal-testswap" href="/ru/testswap/">TestSwap</a>';
-const shelf = '<section class="signal-shelf container" aria-labelledby="signal-shelf-title">' +
-  '<div class="signal-shelf-head"><div><span class="signal-kicker">PROMETEI / ПУТЕВОДИТЕЛЬ</span><h2 id="signal-shelf-title">Что внутри PROMETEI</h2></div><a class="signal-all" href="/ru/guides/">Все статьи <span aria-hidden="true">↗</span></a></div>' +
-  '<div class="signal-grid"><a class="signal-card signal-amber" href="/ru/aegis/meet-lab/"><span class="signal-label">01 / ЗАЩИТА</span><strong>Как защищены сообщения</strong><span>Постквантовая криптография и результаты испытаний Meet Lab.</span><span class="signal-arrow" aria-hidden="true">↗</span></a>' +
-  '<a class="signal-card signal-blue" href="/ru/original/connection-modes/"><span class="signal-label">02 / СВЯЗЬ</span><strong>Один чат, разные маршруты</strong><span>Когда помогают Bluetooth, локальный Wi-Fi, интернет и Mixed.</span><span class="signal-arrow" aria-hidden="true">↗</span></a>' +
-  '<a class="signal-card signal-mint" href="/ru/testswap/"><span class="signal-label">03 / TESTSWAP</span><strong>Найти Android-тестировщиков</strong><span>Бесплатный обмен тестами и обратной связью.</span><span class="signal-arrow" aria-hidden="true">↗</span></a></div></section>';
-export function refreshRussianHome(html) {
-  const desktop = /(<nav class="desktop-nav"[^>]*>)[\s\S]*?(<\/nav>)/;
-  const mobile = /(<nav class="mobile-menu"[^>]*>)[\s\S]*?(<\/nav>)/;
-  if (!desktop.test(html) || !mobile.test(html) || !html.includes('<div class="marquee-band"')) {
-    throw new Error('PROMETEI homepage redesign anchors changed');
+// Shared Render homepage masthead and reading shelf; preserve the existing Russian design.
+const homeText = {
+  "ru": [
+    "Мессенджер",
+    "Возможности",
+    "Статьи",
+    "Проекты",
+    "Все статьи о связи",
+    "Авторские материалы",
+    "Постквантовая защита · Meet Lab",
+    "Bluetooth, Wi-Fi, интернет и Mixed",
+    "Как работает радар PROMETEI",
+    "Сравнение мессенджеров",
+    "Приложения",
+    "Портфолио",
+    "Новости мира",
+    "Прометей FM",
+    "Наша история",
+    "Поддержка",
+    "Карта сайта",
+    "Установить из Google Play",
+    "Основная навигация",
+    "Мобильная навигация",
+    "ПУТЕВОДИТЕЛЬ",
+    "Что внутри PROMETEI",
+    "Все статьи",
+    "ЗАЩИТА",
+    "Как защищены сообщения",
+    "Постквантовая криптография и результаты испытаний Meet Lab.",
+    "СВЯЗЬ",
+    "Один чат, разные маршруты",
+    "Когда помогают Bluetooth, локальный Wi-Fi, интернет и Mixed.",
+    "Найти Android-тестировщиков",
+    "Бесплатный обмен тестами и обратной связью."
+  ],
+  "en": [
+    "Messenger",
+    "Features",
+    "Articles",
+    "Projects",
+    "All connection guides",
+    "Original articles",
+    "Post-quantum security · Meet Lab",
+    "Bluetooth, Wi-Fi, Internet & Mixed",
+    "How PROMETEI Radar works",
+    "Messenger comparison",
+    "Apps",
+    "Portfolio",
+    "World News",
+    "PROMETEI FM",
+    "Our story",
+    "Support",
+    "Site map",
+    "Get it on Google Play",
+    "Main navigation",
+    "Mobile navigation",
+    "GUIDE",
+    "Inside PROMETEI",
+    "All articles",
+    "SECURITY",
+    "How messages are protected",
+    "Post-quantum cryptography and Meet Lab test results.",
+    "CONNECTIVITY",
+    "One chat, multiple routes",
+    "When Bluetooth, local Wi-Fi, Internet and Mixed mode help.",
+    "Find Android testers",
+    "Free mutual testing and feedback."
+  ],
+  "uk": [
+    "Месенджер",
+    "Можливості",
+    "Статті",
+    "Проєкти",
+    "Усі посібники зі зв’язку",
+    "Авторські матеріали",
+    "Постквантовий захист · Meet Lab",
+    "Bluetooth, Wi-Fi, інтернет і Mixed",
+    "Як працює радар PROMETEI",
+    "Порівняння месенджерів",
+    "Застосунки",
+    "Портфоліо",
+    "Новини світу",
+    "Прометей FM",
+    "Наша історія",
+    "Підтримка",
+    "Карта сайту",
+    "Установити з Google Play",
+    "Основна навігація",
+    "Мобільна навігація",
+    "ПУТІВНИК",
+    "Що всередині PROMETEI",
+    "Усі статті",
+    "ЗАХИСТ",
+    "Як захищені повідомлення",
+    "Постквантова криптографія та результати випробувань Meet Lab.",
+    "ЗВ’ЯЗОК",
+    "Один чат, різні маршрути",
+    "Коли допомагають Bluetooth, локальний Wi-Fi, інтернет і Mixed.",
+    "Знайти Android-тестувальників",
+    "Безплатний обмін тестами та відгуками."
+  ],
+  "de": [
+    "Messenger",
+    "Funktionen",
+    "Artikel",
+    "Projekte",
+    "Alle Verbindungsleitfäden",
+    "Eigene Fachartikel",
+    "Post-Quanten-Schutz · Meet Lab",
+    "Bluetooth, WLAN, Internet & Mixed",
+    "So funktioniert PROMETEI Radar",
+    "Messenger im Vergleich",
+    "Apps",
+    "Portfolio",
+    "Weltnachrichten",
+    "PROMETEI FM",
+    "Unsere Geschichte",
+    "Support",
+    "Sitemap",
+    "Bei Google Play installieren",
+    "Hauptnavigation",
+    "Mobile Navigation",
+    "LEITFADEN",
+    "PROMETEI im Überblick",
+    "Alle Artikel",
+    "SICHERHEIT",
+    "Wie Nachrichten geschützt werden",
+    "Post-Quanten-Kryptografie und Testergebnisse aus dem Meet Lab.",
+    "VERBINDUNG",
+    "Ein Chat, mehrere Wege",
+    "Wann Bluetooth, lokales WLAN, Internet und Mixed helfen.",
+    "Android-Tester finden",
+    "Kostenloser gegenseitiger Test und Feedback."
+  ],
+  "es": [
+    "Mensajero",
+    "Funciones",
+    "Artículos",
+    "Proyectos",
+    "Todas las guías de conexión",
+    "Artículos originales",
+    "Protección poscuántica · Meet Lab",
+    "Bluetooth, Wi-Fi, Internet y modo mixto",
+    "Cómo funciona el radar de PROMETEI",
+    "Comparación de mensajeros",
+    "Aplicaciones",
+    "Portafolio",
+    "Noticias del mundo",
+    "PROMETEI FM",
+    "Nuestra historia",
+    "Soporte",
+    "Mapa del sitio",
+    "Instalar desde Google Play",
+    "Navegación principal",
+    "Navegación móvil",
+    "GUÍA",
+    "Descubre PROMETEI",
+    "Todos los artículos",
+    "SEGURIDAD",
+    "Cómo se protegen los mensajes",
+    "Criptografía poscuántica y resultados de pruebas de Meet Lab.",
+    "CONEXIÓN",
+    "Un chat, varias rutas",
+    "Cuándo ayudan Bluetooth, Wi-Fi local, Internet y el modo mixto.",
+    "Encuentra testers de Android",
+    "Intercambio gratuito de pruebas y comentarios."
+  ],
+  "zh": [
+    "即时通讯",
+    "功能",
+    "文章",
+    "项目",
+    "全部连接指南",
+    "原创文章",
+    "后量子安全 · Meet Lab",
+    "蓝牙、Wi-Fi、互联网与混合模式",
+    "PROMETEI 雷达如何工作",
+    "即时通讯应用比较",
+    "应用",
+    "作品集",
+    "世界新闻",
+    "PROMETEI FM",
+    "我们的故事",
+    "支持",
+    "网站地图",
+    "从 Google Play 安装",
+    "主导航",
+    "移动导航",
+    "指南",
+    "探索 PROMETEI",
+    "全部文章",
+    "安全",
+    "消息如何受到保护",
+    "后量子密码技术与 Meet Lab 测试结果。",
+    "连接",
+    "一个聊天，多种路径",
+    "蓝牙、本地 Wi-Fi、互联网与混合模式何时有用。",
+    "寻找 Android 测试人员",
+    "免费互测与反馈。"
+  ],
+  "ja": [
+    "メッセンジャー",
+    "機能",
+    "記事",
+    "プロジェクト",
+    "接続ガイド一覧",
+    "オリジナル記事",
+    "耐量子セキュリティ · Meet Lab",
+    "Bluetooth、Wi-Fi、インターネット、混合モード",
+    "PROMETEI レーダーの仕組み",
+    "メッセンジャー比較",
+    "アプリ",
+    "ポートフォリオ",
+    "世界ニュース",
+    "PROMETEI FM",
+    "私たちの歩み",
+    "サポート",
+    "サイトマップ",
+    "Google Play からインストール",
+    "メインナビゲーション",
+    "モバイルナビゲーション",
+    "ガイド",
+    "PROMETEI の魅力",
+    "記事一覧",
+    "セキュリティ",
+    "メッセージを守る仕組み",
+    "耐量子暗号と Meet Lab の試験結果。",
+    "接続",
+    "一つのチャット、複数の経路",
+    "Bluetooth、ローカル Wi-Fi、インターネット、混合モードが役立つ場面。",
+    "Android テスターを探す",
+    "無料の相互テストとフィードバック。"
+  ]
+};
+export function refreshHome(html, locale='ru', published=null) {
+  const t=homeText[locale];
+  if(!t||t.length!==31) throw Error('Missing homepage translation: '+locale);
+  const prefix=locale==='en'?'/':'/'+locale+'/';
+  const originalPrefix=['en','ru','uk'].includes(locale)?prefix:'/';
+  const originalLang=originalPrefix===prefix?locale:'en';
+  const mark=(label,lang)=>label+(lang!==locale?' · '+lang.toUpperCase():'');
+  const original=(topic,label)=>[originalPrefix+'original/'+(topic?topic+'/':''),mark(label,originalLang),originalLang];
+  const security=['/ru/aegis/meet-lab/',mark(t[6],'ru'),'ru'];
+  const articleLinks=[[prefix+'guides/',t[4]],original('',t[5]),security,original('connection-modes',t[7]),original('radar',t[8]),original('messenger-comparison',t[9])];
+  const projectLinks=[['#ecosystem',t[10]],['/portfolio',t[11]],[prefix+'crypto-atlas/proi/','PROI'],['/crypto-atlas/',mark('Crypto Atlas','en'),'en'],['/news/',mark(t[12],'en'),'en'],[prefix+'fm',t[13]],['#story',t[14]],['/support',t[15]],['/site-map/',t[16]]];
+  if(published) for(const [href] of [...articleLinks,...projectLinks,[prefix+'testswap/']]) {
+    if(href.startsWith('/')&&!published.has(href.slice(1)))throw Error('Missing homepage destination '+locale+': '+href);
+    if(href.startsWith('#')&&!html.includes('id="'+href.slice(1)+'"'))throw Error('Missing homepage anchor '+locale+': '+href);
   }
-  return html
-    .replace('class="site-header"', 'class="site-header signal-header"')
-    .replace(desktop, (_m, open, close) => open.replace('Main navigation','Основная навигация') + nav('desktop') + close)
-    .replace(mobile, (_m, open, close) => open.replace('Mobile navigation','Мобильная навигация') + nav('mobile') + '<a href="https://play.google.com/store/apps/details?id=com.meshnetwork.app">Установить из Google Play</a>' + close)
-    .replace('<div class="marquee-band"', shelf + '\n<div class="marquee-band"')
-    .replace('</head>', '<link rel="stylesheet" href="/ru-home.css">\n</head>');
+  const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+  const links=items=>items.map(([href,label,targetLang])=>'<a href="'+href+'"'+(targetLang?' hreflang="'+targetLang+'"':'')+'>'+esc(label)+'</a>').join('');
+  const group=(label,items,scope)=>'<details class="signal-group" name="signal-'+scope+'"><summary>'+esc(label)+'</summary><div class="signal-group-panel">'+links(items)+'</div></details>';
+  const nav=scope=>links([['#network',t[0]],['#features',t[1]]])+group(t[2],articleLinks,scope)+group(t[3],projectLinks,scope)+'<a class="signal-testswap" href="'+prefix+'testswap/">TestSwap</a>';
+  const card=(style,href,label,title,desc,targetLang)=>'<a class="signal-card signal-'+style+'" href="'+href+'"'+(targetLang?' hreflang="'+targetLang+'"':'')+'><span class="signal-label">'+esc(label)+'</span><strong>'+esc(title)+'</strong><span>'+esc(desc)+'</span><span class="signal-arrow" aria-hidden="true">↗</span></a>';
+  const shelf='<section class="signal-shelf container" aria-labelledby="signal-shelf-title"><div class="signal-shelf-head"><div><span class="signal-kicker">PROMETEI / '+esc(t[20])+'</span><h2 id="signal-shelf-title">'+esc(t[21])+'</h2></div><a class="signal-all" href="'+prefix+'guides/">'+esc(t[22])+' <span aria-hidden="true">↗</span></a></div><div class="signal-grid">'+
+    card('amber',security[0],'01 / '+t[23],mark(t[24],'ru'),t[25],'ru')+
+    card('blue',originalPrefix+'original/connection-modes/','02 / '+t[26],mark(t[27],originalLang),t[28],originalLang)+
+    card('mint',prefix+'testswap/','03 / TESTSWAP',t[29],t[30])+'</div></section>';
+  const desktop=/(<nav class="desktop-nav"[^>]*>)[\s\S]*?(<\/nav>)/;
+  const mobile=/(<nav class="mobile-menu"[^>]*>)[\s\S]*?(<\/nav>)/;
+  if(!desktop.test(html)||!mobile.test(html)||!html.includes('<div class="marquee-band"')||!html.includes('class="site-header"'))throw Error('Homepage redesign anchors changed: '+locale);
+  return html.replace('class="site-header"','class="site-header signal-header"')
+    .replace(desktop,(_m,open,close)=>open.replace(/aria-label="[^"]*"/,'aria-label="'+esc(t[18])+'"')+nav('desktop')+close)
+    .replace(mobile,(_m,open,close)=>open.replace(/aria-label="[^"]*"/,'aria-label="'+esc(t[19])+'"')+nav('mobile')+links([['https://play.google.com/store/apps/details?id=com.meshnetwork.app',t[17]]])+close)
+    .replace('<div class="marquee-band"',shelf+'\n<div class="marquee-band"')
+    .replace('</head>','<link rel="stylesheet" href="/ru-home.css">\n</head>');
 }
+export const refreshRussianHome = html => refreshHome(html, "ru");
