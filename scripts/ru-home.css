@@ -1,4 +1,4 @@
-/* Render RU masthead and reading shelf. Loaded after the shared styles. */
+/* Shared Render masthead and reading shelf for seven languages. */
 .site-header.signal-header{background:#0c1119;border-color:#232c3c}
 .site-header.signal-header.is-scrolled{background:rgba(12,17,25,.96)}
 .signal-header .nav-container{width:min(calc(100% - 40px),1280px);gap:clamp(12px,2vw,30px);height:76px}
@@ -17,14 +17,14 @@
 .signal-header .signal-testswap{border:1px solid #35797b;background:#122f36;border-radius:10px;padding:9px 13px;color:#bdfff5}
 .signal-header .nav-actions{gap:12px}
 .signal-header .mobile-menu{display:none}
-@media(min-width:1000px){
+@media(min-width:1200px){
   .signal-header.site-header .desktop-nav{display:flex!important;overflow:visible;scrollbar-width:auto;flex:1;justify-content:flex-end;gap:clamp(12px,1.55vw,26px)}
   .signal-header .signal-group-panel{position:absolute;z-index:2;top:100%;right:0;width:276px;box-shadow:0 20px 38px #0007}
   .signal-header.site-header .desktop-nav > a{font-size:.88rem}
   .signal-header.site-header .nav-install{display:inline-flex!important}
   .signal-header.site-header .menu-toggle,.signal-header.site-header .mobile-menu{display:none!important}
 }
-@media(max-width:999px){
+@media(max-width:1199px){
   .signal-header.site-header .desktop-nav{display:none}
   .signal-header .menu-toggle{display:block}
   .signal-header .nav-actions{margin-left:auto}
@@ -62,3 +62,9 @@
 .signal-mint{--signal-accent:#9af0d8;--signal-glow:#183b3a}
 @media(max-width:730px){.signal-grid{grid-template-columns:1fr}.signal-card{min-height:0}}
 @media(prefers-reduced-motion:reduce){.signal-card{transition:none}.signal-card:hover{transform:none}}
+
+/* Translated labels can be wider; keep navigation reachable on narrow viewports. */
+.signal-header .desktop-nav> a{white-space:nowrap}
+.signal-header .signal-group-panel{max-height:min(68vh,520px);overflow-y:auto}
+.signal-header summary:focus-visible,.signal-header a:focus-visible{outline:2px solid #ffce91;outline-offset:3px;border-radius:6px}
+@media(max-width:1199px){.signal-header.site-header .nav-install{display:none!important}.signal-header.site-header .menu-toggle{display:block!important}.signal-header.site-header .desktop-nav{display:none!important}.signal-header .mobile-menu .signal-group-panel{max-height:none;overflow:visible}}
