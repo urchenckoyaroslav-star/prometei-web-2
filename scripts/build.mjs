@@ -426,6 +426,7 @@ const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.s
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
  if(item==='portfolio')xml.push('    <lastmod>2026-12-11</lastmod>');
+ if(item===''||localized.some(l=>item===l+'/'))xml.push('    <lastmod>2026-12-15</lastmod>');
  if(item===''||localized.some(l=>item===l+'/')){
   for(const l of locales)xml.push(`    <xhtml:link rel="alternate" hreflang="${mappings[l]}" href="${base+(l==='en'?'':l+'/')}"/>`);
   xml.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${base}"/>`);
@@ -530,7 +531,7 @@ const fmSitemap=[
 ].join('\n');
 fs.writeFileSync(path.join(output,'sitemap-fm.xml'),fmSitemap+'\n');
 const featuredPaths = [
-  '', 'portfolio', 'how-it-works', 'guides/',
+  '', ...localized.map(l=>l+'/'), 'portfolio', 'how-it-works', 'guides/',
   'guides/bluetooth-messaging-without-internet/',
   'guides/wifi-router-without-uplink-test/',
   'ru/guides/bluetooth-messaging-without-internet/',
@@ -573,7 +574,9 @@ const agentSections=[
  ['Full website directory','site-map/','Direct HTML links to public pages.']
 ];
 const agentLines=['# PROMETEI','','> Official multilingual site for PROMETEI Messenger and associated editorial and developer projects.','','## Main resources','',...agentSections.filter(([,slug])=>urls.includes(slug)).map(([title,slug,description])=>'- ['+title+']('+base+slug+'): '+description),'','## Language homepages','',...locales.map(l=>'- ['+mappings[l]+']('+base+(l==='en'?'':l+'/')+')'),'','## Complete page discovery','','- [XML sitemap]('+base+'sitemap.xml)','','Check the linked pages for current product limitations, dates and source references.',''];
+agentLines.splice(agentLines.indexOf('## Complete page discovery'),0,'## Related official resources','','- [Living Spark interactive network model]('+base+'#living-spark): educational browser simulation; not a live messaging, performance or encryption test.','- [PROMETEI AEGIS editorial article](https://prometeiweb.wordpress.com/2026/12/12/prometei-aegis-post-quantum-messenger-offline/): original security development and limitations.','- [TestSwap platform](https://prometei-id-pilot.onrender.com/): public discovery and voluntary testing community.','','');
 fs.writeFileSync(path.join(output,'llms.txt'),agentLines.join('\n'));
+if(renderEditorial)fs.writeFileSync(path.join(output,'2ffaea63d0b14c9180a5705beaf8f551.txt'),'2ffaea63d0b14c9180a5705beaf8f551');
 fs.writeFileSync(path.join(output,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n\n/assets/*\n  Cache-Control: public, max-age=3600\n\n/llms.txt\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: public, max-age=3600\n`);
 // Restrict Cloudflare Pages Functions invocation to the station API.
 fs.writeFileSync(path.join(output,'_routes.json'),JSON.stringify({version:1,include:['/api/fm/*',...locales.map(l=>urlFor(l,'fm-history'))],exclude:[]},null,2)+'\n');
