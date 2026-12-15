@@ -12,6 +12,7 @@ import {generateWeeklyNews} from './build-news.mjs';
 import {generateLunarProi} from './build-lunar-proi.mjs';
 import {generateTestSwap} from './build-testswap.mjs';
 import {refreshHome} from './refresh-russian-home.mjs';
+import {addLivingSpark,livingSparkCSS,livingSparkJS,validateLivingSpark} from './living-spark.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
@@ -597,9 +598,14 @@ if (renderEditorial) {
   const published = new Set(urls);
   for (const locale of locales) {
     const home = path.join(output,locale==='en'?'':locale,'index.html');
-    fs.writeFileSync(home, refreshHome(fs.readFileSync(home,'utf8'),locale,published));
+    fs.writeFileSync(home, addLivingSpark(refreshHome(fs.readFileSync(home,'utf8'),locale,published),locale));
   }
   fs.copyFileSync(path.join(source,'scripts','ru-home.css'),path.join(output,'ru-home.css'));
+  validateLivingSpark();
+  fs.writeFileSync(path.join(output,'living-spark.css'),livingSparkCSS);
+  fs.writeFileSync(path.join(output,'living-spark.js'),livingSparkJS);
+  new vm.Script(livingSparkJS);
+  console.log('LIVING_SPARK_PASS 16 network states, seven locales');
   console.log('MULTILINGUAL_MASTHEAD_PASS',locales.join(','));
 }
 const originGuard=enforceRenderOrigin(output);
