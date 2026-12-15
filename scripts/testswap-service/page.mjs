@@ -5,12 +5,12 @@ const root = 'https://prometei-id-pilot.onrender.com/pilot';
 const hero = {
   en: {
     badge: 'Free Android app testing',
-    headline: '12 Testers for Android',
+    headline: '12 Testers for Android Apps',
     lead: 'Find beta testers for Google Play or swap tests with another developer. Try each other’s apps on real Android devices and share useful feedback.',
     requirement: 'Need 12 testers for a Google Play closed test?',
     rule: 'For newer personal developer accounts, Google Play requires at least 12 testers to stay opted in for 14 days in a row before you apply for production access.',
     source: 'Google Play requirements',
-    title: '12 Testers for Android | TestSwap by PROMETEI',
+    title: '12 Testers for Android Apps | TestSwap by PROMETEI',
     description: 'Find 12 testers for Google Play closed testing. TestSwap by PROMETEI is a free Android testing exchange for real devices, feedback, and progress tracking.',
   },
   ru: {
