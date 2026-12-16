@@ -37,7 +37,7 @@ export function verifyContactProof(origin,id,identity,b){
   return {address,visible:b.contact_visible};
  }catch{return null}
 }
-export async function mountPrometeiId(app,pool,origin,{browserHash=(_req,value)=>hash(value),sessionSeconds=()=>30*86400}={}){
+export async function mountPrometeiId(app,pool,origin,{browserHash=(_req,value)=>hash(value),sessionSeconds=()=>30*86400,pageOrigin=()=>origin}={}){
  await pool.query('ALTER TABLE ts_users ALTER COLUMN google_sub DROP NOT NULL');
  await pool.query('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_id text UNIQUE');
  await pool.query('CREATE TABLE IF NOT EXISTS ts_prometei_flows(id text PRIMARY KEY,browser_hash text NOT NULL,expires_at timestamptz NOT NULL,identity text)');
@@ -67,7 +67,7 @@ export async function mountPrometeiId(app,pool,origin,{browserHash=(_req,value)=
   res.set('Content-Security-Policy', "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   // Skip a guaranteed 401 for visitors. A cookie never grants access without API authentication.
   const guest = !cookie(req,'__Host-ts-session');
-  res.type('html').send(renderPilotPage(req.query.lang).replaceAll('__PILOT_NONCE__', nonce).replace('__GUEST__',String(guest)).replaceAll('__GUEST_HIDDEN__',guest?'':'hidden').replace('__MEMBER_HIDDEN__',guest?'hidden':''));
+  res.type('html').send(renderPilotPage(req.query.lang,pageOrigin(req)).replaceAll('__PILOT_NONCE__', nonce).replace('__GUEST__',String(guest)).replaceAll('__GUEST_HIDDEN__',guest?'':'hidden').replace('__MEMBER_HIDDEN__',guest?'hidden':''));
  });
  app.get('/.well-known/assetlinks.json',(req,res)=>res.json([{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.meshnetwork.app","sha256_cert_fingerprints":["2F:A2:24:E0:40:F9:53:23:3C:4B:29:86:62:A0:8E:9F:0D:DD:0A:1E:A6:2C:D3:32:20:EA:EC:79:98:4F:34:B1"]}}]));
  function sendQuickPage(res,html){const nonce=token();res.set('Content-Security-Policy',"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");const themed=html.includes('<title>PROMETEI Quick ID · TestSwap</title>')?
