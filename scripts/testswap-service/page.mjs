@@ -1,7 +1,8 @@
 import {readFileSync} from 'node:fs';
 import {testingHelp} from './testing-guide.mjs';
 
-const root = 'https://prometei-id-pilot.onrender.com/pilot';
+const legacyOrigin = 'https://prometei-id-pilot.onrender.com';
+const customOrigin = 'https://android-app-testers.is-pro.dev';
 const hero = {
   en: {
     badge: 'Free Android app testing',
@@ -36,14 +37,18 @@ const hero = {
 };
 const languageNames = {en:'English',ru:'Русский',es:'Español'};
 const languages = Object.keys(hero);
-const urls = Object.fromEntries(languages.map(lang => [lang, lang === 'en' ? root : root + '?lang=' + lang]));
 const escape = v => v.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const alternatives = [...languages, 'x-default'].map(lang =>
-  '<link rel="alternate" hreflang="' + lang + '" href="' + escape(urls[lang] || root) + '">').join('\n');
-const languageLinks = languages.map(lang => '<a href="' + escape(urls[lang]) + '" hreflang="' + lang + '" lang="' + lang + '">' + languageNames[lang] + '</a>').join(' ');
-export const pilotSitemap = '<?xml version="1.0" encoding="UTF-8"?>' +
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-  languages.map(lang => '<url><loc>' + escape(urls[lang]) + '</loc><lastmod>2026-12-15</lastmod></url>').join('') + '</urlset>';
+function seoFor(siteOrigin){
+  const root=siteOrigin+'/pilot';
+  const urls=Object.fromEntries(languages.map(lang=>[lang,lang==='en'?root:root+'?lang='+lang]));
+  const alternatives=[...languages,'x-default'].map(lang=>'<link rel="alternate" hreflang="'+lang+'" href="'+escape(urls[lang]||root)+'">').join('\n');
+  const languageLinks=languages.map(lang=>'<a href="'+escape(urls[lang])+'" hreflang="'+lang+'" lang="'+lang+'">'+languageNames[lang]+'</a>').join(' ');
+  const sitemap='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+languages.map(lang=>'<url><loc>'+escape(urls[lang])+'</loc><lastmod>2026-12-16</lastmod></url>').join('')+'</urlset>';
+  return {urls,alternatives,languageLinks,sitemap};
+}
+const seo = new Map([legacyOrigin,customOrigin].map(siteOrigin=>[siteOrigin,seoFor(siteOrigin)]));
+export const pilotSitemapFor = siteOrigin => (seo.get(siteOrigin)??seo.get(legacyOrigin)).sitemap;
+export const pilotSitemap = pilotSitemapFor(legacyOrigin);
 
 // Assemble once at startup. The route adds its unique nonce to each response.
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
@@ -53,7 +58,7 @@ const client = clientHelp + 'const publicHero = ' + JSON.stringify(hero).replace
 export const controlPalette = read('./ui/controls.css');
 const template = read('./testswap-pilot.html').replace('/* styles */', () =>
   '@layer testswap-base {\n' + read('./ui/styles.css') + '\n}\n' + controlPalette);
-const pages = new Map(languages.map(lang => {
+function buildPages({urls,alternatives,languageLinks}){return new Map(languages.map(lang => {
   const fields = {...hero[lang], lang, url:urls[lang]};
   return [lang, template
     .replace(/__SEO_([a-z]+)__/g, (_, name) => escape(fields[name]))
@@ -61,6 +66,7 @@ const pages = new Map(languages.map(lang => {
     .replace('<!-- SEO alternatives -->', () => alternatives)
     .replace('<!-- Language links -->', () => languageLinks)
     .replace('/* client */', () => client)];
-}));
-export const renderPilotPage = lang => pages.get(lang) ?? pages.get('en');
+}));}
+const pages=new Map([...seo.entries()].map(([siteOrigin,fields])=>[siteOrigin,buildPages(fields)]));
+export const renderPilotPage=(lang,siteOrigin=legacyOrigin)=>{const set=pages.get(siteOrigin)??pages.get(legacyOrigin);return set.get(lang)??set.get('en');};
 export const pilotPage = renderPilotPage('en');
