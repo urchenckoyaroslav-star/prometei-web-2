@@ -13,6 +13,15 @@ const configuredOrigin=process.env.PUBLIC_ORIGIN||process.env.RENDER_EXTERNAL_UR
 if(!configuredOrigin)throw new Error('Missing PUBLIC_ORIGIN or RENDER_EXTERNAL_URL');
 const origin=new URL(configuredOrigin).origin;
 if(!origin.startsWith('https://'))throw new Error('PUBLIC_ORIGIN must use HTTPS');
+const aliasOrigin='https://android-app-testers.is-pro.dev';
+const aliasHost=new URL(aliasOrigin).host;
+// The provider's initial grant is 30 days. Fail closed before it can expire;
+// extend only after renewability and ownership are confirmed.
+const aliasCutoff=Date.parse('2027-01-13T00:00:00Z');
+const isAlias=req=>String(req.get('Host')||'').toLowerCase()===aliasHost;
+const browserOrigin=req=>isAlias(req)?aliasOrigin:origin;
+const browserHash=(req,value)=>hash(isAlias(req)?aliasOrigin+'\n'+value:value);
+const sessionSeconds=req=>isAlias(req)?Math.max(0,Math.min(12*3600,Math.floor((aliasCutoff-Date.now())/1000))):30*86400;
 const callback=origin+'/auth/google/callback';
 const google=process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET?new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,callback):null;
 if(!google&&!pidEnabled)throw new Error('No authentication provider configured');
@@ -22,7 +31,14 @@ app.use(express.json({limit:'16kb'}));
 app.use((req,res,next)=>{
  res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});
  const nativeProof=pidEnabled&&req.method==='POST'&&req.path==='/auth/prometei/approve'&&!req.get('Origin')&&!req.get('Cookie');
- if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.get('Origin')!==origin&&!nativeProof)return res.status(403).json({error:'origin_rejected'});
+ if(isAlias(req)){
+  if(sessionSeconds(req)<180||req.path.startsWith('/auth/google')||req.path==='/open-prometei'){
+   if(req.method==='GET'||req.method==='HEAD')return res.redirect(302,origin+(req.path==='/open-prometei'?'/open-prometei':'/pilot'));
+   return res.status(403).json({error:'use_primary_site'});
+  }
+  if(req.path==='/auth/prometei/approve'||req.path.startsWith('/auth/prometei/challenge/'))return res.status(404).json({error:'use_primary_site'});
+ }
+ if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.get('Origin')!==browserOrigin(req)&&!nativeProof)return res.status(403).json({error:'origin_rejected'});
  next();
 });
 const schema=[
@@ -68,7 +84,7 @@ function appInput(b){
  const links=validatePlayLinks(b);if(links.error)return links;
  return {packageId:links.packageId,values:[b.name.trim(),b.description.trim(),b.kind,b.category,b.lang,b.kind==='closed'&&b.group?b.group:null,b.kind==='closed'?b.opt:null,b.play,n,days]};
 }
-async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact,u.prometei_id,u.contact_catalog_visible,u.contact_verified FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[hash(raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
+async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact,u.prometei_id,u.contact_catalog_visible,u.contact_verified FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[browserHash(req,raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
 app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
 app.get('/',(req,res)=>pidEnabled?res.redirect(301,'/pilot'):res.status(503).type('text/plain').send('TestSwap is temporarily unavailable.'));
 app.get(['/android-testers','/12-testers-for-android'],(req,res)=>{
@@ -82,7 +98,7 @@ app.get('/robots.txt',(req,res)=>res.type('text/plain').send("# Public product i
 app.get('/sitemap.xml',(req,res)=>res.type('application/xml').send(pilotSitemap));
 app.get('/llms.txt',(req,res)=>res.type('text/plain').send("# 12 Testers for Android Apps by PROMETEI\n\n> Also known as TestSwap by PROMETEI. Free Android app testing exchange for independent developers and volunteer testers. The web service uses PROMETEI sign-in. Donations are optional.\n\nPeople can list a Google Play closed test or a public release, volunteer to test someone else's app, or propose a two-way exchange. After an invitation is accepted, each tester confirms participation for their assignment and records feedback in its own day-by-day diary. The diary is self-reported; it does not send or verify Google Play enrollment and does not guarantee Play approval. TestSwap does not require paid installs or ratings.\n\n## Official public resources\n\n- [TestSwap website](https://prometei-id-pilot.onrender.com/pilot): Sign-in, public overview, and entry to the members' workspace.\n- [TestSwap en español](https://prometei-id-pilot.onrender.com/pilot?lang=es): Pruebas cerradas de apps Android e intercambio de pruebas.\n- [TestSwap на русском](https://prometei-id-pilot.onrender.com/pilot?lang=ru): Поиск тестировщиков и обмен тестами Android-приложений.\n- [Google Play closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465): At least 12 testers opted in continuously for 14 days on applicable personal developer accounts.\n- [How to find Android beta testers](https://prometei-id-pilot.onrender.com/pilot#closed-testing-guide): Finding 12 testers, closed-test opt-in, and exchanging real app tests.\n- [Official guide in English](https://prometei-web-2.onrender.com/testswap/): How app listings and volunteer exchanges work.\n- [Official guide in Russian](https://prometei-web-2.onrender.com/ru/testswap/): Руководство по обмену тестами.\n- [Original launch article](https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/): Project announcement.\n- [Official Telegram bot](https://t.me/Test_android_test_bot): Companion bot.\n"));
 
-if(pidEnabled)await mountPrometeiId(app,pool,origin);
+if(pidEnabled)await mountPrometeiId(app,pool,origin,{browserHash,sessionSeconds});
 app.get('/auth/google',async(req,res)=>{
  if(!google)return error(res,503,'google_sign_in_unavailable');
  const state=token(),verifier=token(),nonce=token();
@@ -129,8 +145,8 @@ app.post('/api/logout',auth,async(req,res)=>{
  const raw=cookie(req,'__Host-ts-session'),flow=cookie(req,'__Host-pid-flow');
  const db=await pool.connect();
  try{await db.query('BEGIN');
-  if(pidEnabled&&/^[A-Za-z0-9_-]{43}$/.test(flow))await db.query('DELETE FROM ts_prometei_flows WHERE browser_hash=$1',[hash(flow)]);
-  await db.query('DELETE FROM ts_auth_sessions WHERE hash=$1',[hash(raw)]);
+  if(pidEnabled&&/^[A-Za-z0-9_-]{43}$/.test(flow))await db.query('DELETE FROM ts_prometei_flows WHERE browser_hash=$1',[browserHash(req,flow)]);
+  await db.query('DELETE FROM ts_auth_sessions WHERE hash=$1',[browserHash(req,raw)]);
   await db.query('COMMIT');
  }catch(e){await db.query('ROLLBACK');throw e}finally{db.release()}
  res.clearCookie('__Host-ts-session',cookieOpts);
