@@ -2,7 +2,7 @@ import express from 'express';
 import pg from 'pg';
 import {OAuth2Client} from 'google-auth-library';
 import {mountPrometeiId} from './prometei-id.mjs';
-import {pilotSitemap} from './page.mjs';
+import {pilotSitemapFor} from './page.mjs';
 import {listingPackage,validatePlayLinks,TEST_LINK_SNAPSHOT_SCHEMA} from './play-links.mjs';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 
@@ -18,7 +18,10 @@ const aliasHost=new URL(aliasOrigin).host;
 // The provider's initial grant is 30 days. Fail closed before it can expire;
 // extend only after renewability and ownership are confirmed.
 const aliasCutoff=Date.parse('2027-01-13T00:00:00Z');
-const isAlias=req=>String(req.get('Host')||'').toLowerCase()===aliasHost;
+const requestHost=req=>String(req.get('Host')||'').toLowerCase();
+const legacyHost=new URL(origin).host;
+const isAlias=req=>requestHost(req)===aliasHost;
+const publicOrigin=()=>Date.now()<aliasCutoff-180000?aliasOrigin:origin;
 const browserOrigin=req=>isAlias(req)?aliasOrigin:origin;
 const browserHash=(req,value)=>hash(isAlias(req)?aliasOrigin+'\n'+value:value);
 const sessionSeconds=req=>isAlias(req)?Math.max(0,Math.min(12*3600,Math.floor((aliasCutoff-Date.now())/1000))):30*86400;
@@ -31,6 +34,16 @@ app.use(express.json({limit:'16kb'}));
 app.use((req,res,next)=>{
  res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});
  const nativeProof=pidEnabled&&req.method==='POST'&&req.path==='/auth/prometei/approve'&&!req.get('Origin')&&!req.get('Cookie');
+ // Retire the old public front door without disabling native PROMETEI verification.
+ // Keep the redirect reversible until the custom-domain renewal is confirmed.
+ if(pidEnabled&&requestHost(req)===legacyHost&&publicOrigin()===aliasOrigin&&['GET','HEAD'].includes(req.method)){
+  if(['/','/pilot','/pilot/','/android-testers','/12-testers-for-android'].includes(req.path)){
+   const i=req.originalUrl.indexOf('?');
+   const queryPart=i<0?'':req.originalUrl.slice(i);
+   return res.redirect(302,aliasOrigin+'/pilot'+queryPart);
+  }
+  if(req.path==='/sitemap.xml')return res.redirect(302,aliasOrigin+'/sitemap.xml');
+ }
  if(isAlias(req)){
   if(sessionSeconds(req)<180||req.path.startsWith('/auth/google')||req.path==='/open-prometei'){
    if(req.method==='GET'||req.method==='HEAD')return res.redirect(302,origin+(req.path==='/open-prometei'?'/open-prometei':'/pilot'));
@@ -94,11 +107,11 @@ app.get(['/android-testers','/12-testers-for-android'],(req,res)=>{
 app.get('/googlef8c9197781000b60.html', (req, res) => {
  res.type('text/plain').send('google-site-verification: googlef8c9197781000b60.html');
 });
-app.get('/robots.txt',(req,res)=>res.type('text/plain').send("# Public product information and its guide can be crawled by search engines and AI search bots.\nUser-agent: *\nAllow: /pilot\nAllow: /llms.txt\nDisallow: /auth/\nDisallow: /api/\nDisallow: /open-prometei\nSitemap: https://prometei-id-pilot.onrender.com/sitemap.xml\n"));
-app.get('/sitemap.xml',(req,res)=>res.type('application/xml').send(pilotSitemap));
-app.get('/llms.txt',(req,res)=>res.type('text/plain').send("# 12 Testers for Android Apps by PROMETEI\n\n> Also known as TestSwap by PROMETEI. Free Android app testing exchange for independent developers and volunteer testers. The web service uses PROMETEI sign-in. Donations are optional.\n\nPeople can list a Google Play closed test or a public release, volunteer to test someone else's app, or propose a two-way exchange. After an invitation is accepted, each tester confirms participation for their assignment and records feedback in its own day-by-day diary. The diary is self-reported; it does not send or verify Google Play enrollment and does not guarantee Play approval. TestSwap does not require paid installs or ratings.\n\n## Official public resources\n\n- [TestSwap website](https://prometei-id-pilot.onrender.com/pilot): Sign-in, public overview, and entry to the members' workspace.\n- [TestSwap en español](https://prometei-id-pilot.onrender.com/pilot?lang=es): Pruebas cerradas de apps Android e intercambio de pruebas.\n- [TestSwap на русском](https://prometei-id-pilot.onrender.com/pilot?lang=ru): Поиск тестировщиков и обмен тестами Android-приложений.\n- [Google Play closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465): At least 12 testers opted in continuously for 14 days on applicable personal developer accounts.\n- [How to find Android beta testers](https://prometei-id-pilot.onrender.com/pilot#closed-testing-guide): Finding 12 testers, closed-test opt-in, and exchanging real app tests.\n- [Official guide in English](https://prometei-web-2.onrender.com/testswap/): How app listings and volunteer exchanges work.\n- [Official guide in Russian](https://prometei-web-2.onrender.com/ru/testswap/): Руководство по обмену тестами.\n- [Original launch article](https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/): Project announcement.\n- [Official Telegram bot](https://t.me/Test_android_test_bot): Companion bot.\n"));
+app.get('/robots.txt',(req,res)=>res.type('text/plain').send("# Public product information and its guide can be crawled by search engines and AI search bots.\nUser-agent: *\nAllow: /pilot\nAllow: /llms.txt\nDisallow: /auth/\nDisallow: /api/\nDisallow: /open-prometei\nSitemap: "+publicOrigin()+"/sitemap.xml\n"));
+app.get('/sitemap.xml',(req,res)=>res.type('application/xml').send(pilotSitemapFor(browserOrigin(req))));
+app.get('/llms.txt',(req,res)=>res.type('text/plain').send("# 12 Testers for Android Apps by PROMETEI\n\n> Also known as TestSwap by PROMETEI. Free Android app testing exchange for independent developers and volunteer testers. The web service uses PROMETEI sign-in. Donations are optional.\n\nPeople can list a Google Play closed test or a public release, volunteer to test someone else's app, or propose a two-way exchange. After an invitation is accepted, each tester confirms participation for their assignment and records feedback in its own day-by-day diary. The diary is self-reported; it does not send or verify Google Play enrollment and does not guarantee Play approval. TestSwap does not require paid installs or ratings.\n\n## Official public resources\n\n- [TestSwap website](https://prometei-id-pilot.onrender.com/pilot): Sign-in, public overview, and entry to the members' workspace.\n- [TestSwap en español](https://prometei-id-pilot.onrender.com/pilot?lang=es): Pruebas cerradas de apps Android e intercambio de pruebas.\n- [TestSwap на русском](https://prometei-id-pilot.onrender.com/pilot?lang=ru): Поиск тестировщиков и обмен тестами Android-приложений.\n- [Google Play closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465): At least 12 testers opted in continuously for 14 days on applicable personal developer accounts.\n- [How to find Android beta testers](https://prometei-id-pilot.onrender.com/pilot#closed-testing-guide): Finding 12 testers, closed-test opt-in, and exchanging real app tests.\n- [Official guide in English](https://prometei-web-2.onrender.com/testswap/): How app listings and volunteer exchanges work.\n- [Official guide in Russian](https://prometei-web-2.onrender.com/ru/testswap/): Руководство по обмену тестами.\n- [Original launch article](https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/): Project announcement.\n- [Official Telegram bot](https://t.me/Test_android_test_bot): Companion bot.\n".replaceAll('https://prometei-id-pilot.onrender.com/pilot',publicOrigin()+'/pilot')));
 
-if(pidEnabled)await mountPrometeiId(app,pool,origin,{browserHash,sessionSeconds});
+if(pidEnabled)await mountPrometeiId(app,pool,origin,{browserHash,sessionSeconds,pageOrigin:browserOrigin});
 app.get('/auth/google',async(req,res)=>{
  if(!google)return error(res,503,'google_sign_in_unavailable');
  const state=token(),verifier=token(),nonce=token();
