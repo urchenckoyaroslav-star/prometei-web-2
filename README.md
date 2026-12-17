@@ -15,9 +15,9 @@ Looking for people to test your Android app or game? We built TestSwap so indie 
 
 - Add an app that needs Google Play closed testers, or invite people to try your public release.
 - Pick an app to test and share what worked, what was confusing, and how to reproduce any bugs.
-- Use TestSwap in English or Russian. Testing is free, donations are optional, and no public rating or review is required.
+- Use TestSwap in English, Russian, or Spanish. Testing is free, donations are optional, and no public rating or review is required.
 
-[Open TestSwap](https://prometei-id-pilot.onrender.com/pilot?lang=en) · [Try the Telegram bot](https://t.me/Test_android_test_bot)
+[Find Android beta testers on TestSwap](https://android-app-testers.is-pro.dev/pilot) · [Try the Telegram bot](https://t.me/Test_android_test_bot)
 
 ## For international hiring teams
 
