@@ -145,6 +145,16 @@ for(const locale of localized){
   page=metadata(page,{url:base+locale+'/',title:titles[locale],description:descriptions[locale],lang:locale,app:true,alternate:true});
   const folder=path.join(output,locale);fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,'index.html'),page,'utf8');
 }
+const tanksRoutes={en:'tanks-titan-arena/',ru:'ru/tanks-titan-arena/',es:'es/tanks-titan-arena/'};
+const tanksLabels={en:'Tanks: Titan Arena · Android game',ru:'Танчики: Арена Титана · игра для Android',es:'Tanques: Arena del Titán · Android'};
+for(const locale of Object.keys(tanksRoutes)){
+  const homePath=path.join(output,locale==='en'?'':locale,'index.html');
+  const homeHtml=fs.readFileSync(homePath,'utf8');
+  const marker=homeHtml.lastIndexOf('</footer>');
+  if(marker<0)throw Error('Tanks link: homepage footer not found: '+locale);
+  const link='<p class="container"><a href="'+base+tanksRoutes[locale]+'">'+tanksLabels[locale]+'</a></p>';
+  fs.writeFileSync(homePath,homeHtml.slice(0,marker)+link+'\n'+homeHtml.slice(marker),'utf8');
+}
 const docs=['neon-rift.html','privacy-neon-rift.html','portfolio.html','fm-privacy.html','privacy.html','privacy-phantom.html','privacy-pokonap.html','account-deletion.html','child-safety.html','terms.html','support.html','how-it-works.html'];
 for(const filename of docs){
  if(!fs.existsSync(path.join(source,filename)))continue;
@@ -400,7 +410,7 @@ function applyGlobalQualityStyles(directory){
   }
 }
 applyGlobalQualityStyles(output);
-const urls=[...new Set([...locales.map(l=>urlFor(l,'fm-charts').slice(1)),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...aegisUrls,meetLabRoute,'advertise/','services/','site-map/'])];
+const urls=[...new Set([...locales.map(l=>urlFor(l,'fm-charts').slice(1)),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...aegisUrls,meetLabRoute,...Object.values(tanksRoutes),'advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
