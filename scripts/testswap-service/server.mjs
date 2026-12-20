@@ -1,3 +1,4 @@
+import {mountSwapChat} from './swap-chat.mjs';
 import express from 'express';
 import pg from 'pg';
 import {OAuth2Client} from 'google-auth-library';
@@ -149,6 +150,7 @@ app.delete('/api/me/prometei-contact',auth,async(req,res)=>{
  await query('UPDATE ts_users SET prometei_contact=NULL,contact_catalog_visible=false,contact_verified=false WHERE id=$1',[req.uid]);res.json({ok:true});
 });
 // Only the two participants in an accepted request can retrieve each other's public contact code.
+await mountSwapChat(app,{query,auth,idGuard,uuid,error});
 app.get('/api/requests/:id/contact',idGuard,auth,async(req,res)=>{
  const partner=await one("SELECT u.display_name,u.prometei_contact FROM ts_requests r JOIN ts_users u ON u.id=CASE WHEN r.sender=$2 THEN r.recipient ELSE r.sender END WHERE r.id=$1 AND r.status='accepted' AND (r.sender=$2 OR r.recipient=$2) AND EXISTS (SELECT 1 FROM ts_tests t WHERE t.request_id=r.id AND t.left_at IS NULL AND (t.joined_at IS NULL OR now()<t.joined_at+t.duration_days*interval '24 hours'))",[req.params.id,req.uid]);
  if(!partner)return error(res,404,'not_found');

@@ -119,7 +119,7 @@ test('updates show reasons and continuing assignment only to the intended partic
 test('public banners and search metadata exist in all three languages without JavaScript',()=>{
   const base='https://prometei-id-pilot.onrender.com/pilot';
   for(const [lang,phrase,rule] of [
-    ['en','Find testers for your Android app','12 testers'],
+    ['en','12 Testers for Android Apps','12 testers'],
     ['ru','Найди тестировщиков для Android-приложения','12 тестировщиков'],
     ['es','Encuentra testers para tu app Android','12 testers'],
   ]){

@@ -300,6 +300,9 @@ function renderUpdates() {
   button(row,'Mark as read',()=>markUpdateRead(e.id));
  }
 }
+function addSwapButton(row,room){
+   const chatButton=button(row,lang==="ru"?"Открыть чат":lang==="es"?"Abrir chat":"Open chat",()=>chatButton.dispatchEvent(new Event("prometei-room",{bubbles:true})));chatButton.dataset.room=room;chatButton.className="primary";
+}
 function renderTests() {
   const root=el('tests');
   root.replaceChildren();
@@ -310,6 +313,7 @@ function renderTests() {
     const row=group(root,'test','article');
     row.id='test-'+t.id;
     add(row,'h2',t.name);
+    if(testIsOpen(t))addSwapButton(row,t.request_id);
     const own=t.tester===me.id, duration=daysOf(t), notes=t.notes || [];
     const {state,today,start,left,elapsed}=testProgress(t);
     const started=Number.isFinite(start);
@@ -395,6 +399,7 @@ function renderInbox(){
    if(archivedTest) button(row,'Open test calendar',()=>openTest(archivedTest.id));
   }
   if(exchangeOpen(request,liveTests)){
+   addSwapButton(row,request.id);
    const mineTest=liveTests.find(t=>t.request_id===request.id&&t.tester===me.id);if(mineTest){const {state}=testProgress(mineTest);if(state==='cancelled'||state==='left')add(row,'p',tr(state==='cancelled'?'Cancelled before starting':'Participation ended early'));else testingLinks(row,mineTest)}else add(row,'p',tr('No app to test in this direction.'));
    const details=add(row,'div','');button(row,'Show partner contact',async()=>{const partner=await api('/api/requests/'+encodeURIComponent(request.id)+'/contact');details.replaceChildren();if(!partner.prometei_contact){details.textContent=tr('Your partner has no saved contact.');return}contactBlock(details,partner.prometei_contact,'Partner contact in PROMETEI')})
   }

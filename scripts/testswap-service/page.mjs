@@ -54,7 +54,7 @@ export const pilotSitemap = pilotSitemapFor(legacyOrigin);
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const clientHelp = 'const publicTestingHelp = ' + JSON.stringify(testingHelp).replaceAll('<', '\\u003c') + ';\n';
 const client = clientHelp + 'const publicHero = ' + JSON.stringify(hero).replaceAll('<', '\\u003c') + ';\n' +
-  ['i18n','matching','workspace','catalog','client'].map(name => read('./ui/' + name + '.js')).join('\n');
+  ['i18n','matching','workspace','catalog','client','chat'].map(name => read('./ui/' + name + '.js')).join('\n');
 export const controlPalette = read('./ui/controls.css');
 const template = read('./testswap-pilot.html').replace('/* styles */', () =>
   '@layer testswap-base {\n' + read('./ui/styles.css') + '\n}\n' + controlPalette);
