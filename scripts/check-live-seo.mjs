@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 
-const base=new URL((process.env.SITE_URL||"https://prometei-web-2.pages.dev/").replace(/\/?$/,"/"));
+const base=new URL((process.env.SITE_URL||"https://prometei-web-2.onrender.com/").replace(/\/?$/,"/"));
 const now=new Date().toISOString();
 const agent="Googlebot/2.1 (+http://www.google.com/bot.html)";
 const results=[];
