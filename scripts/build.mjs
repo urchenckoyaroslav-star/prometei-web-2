@@ -377,7 +377,7 @@ function applyGlobalQualityStyles(directory){
     const pathname=path.join(directory,entry.name);
     if(entry.isDirectory()){applyGlobalQualityStyles(pathname);continue;}
     if(!entry.isFile()||!entry.name.endsWith('.html'))continue;
-    if(entry.name==='privacy-neon-rift.html')continue; // Keep game privacy documentation free of promotional banners.
+    if(entry.name==='privacy-neon-rift.html'||pathname===path.join(output,'tanks-titan-arena','privacy','index.html'))continue; // Keep game privacy documentation free of promotional banners.
     let html=fs.readFileSync(pathname,'utf8');
     if(!/<\/head>/i.test(html))continue; // Google ownership-verification and HTML fragments are not site pages.
     if(!/<\/main>/i.test(html))continue; // Ignore technical verification files and fragments.
