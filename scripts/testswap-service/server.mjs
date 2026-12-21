@@ -1,3 +1,4 @@
+import {mountPair} from './web-pair.mjs';
 import {mountSwapChat} from './swap-chat.mjs';
 import express from 'express';
 import pg from 'pg';
@@ -31,6 +32,7 @@ const google=process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET?new 
 if(!google&&!pidEnabled)throw new Error('No authentication provider configured');
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10});
 const app=express();app.disable('x-powered-by');app.set('trust proxy',1);
+mountPair(app,express);
 app.use(express.json({limit:'16kb'}));
 app.use((req,res,next)=>{
  res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'});
