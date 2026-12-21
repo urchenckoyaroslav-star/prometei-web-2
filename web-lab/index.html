@@ -1,12 +1,12 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'"><title>Демо · PROMETEI Web</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"></head><body>
-<div id="welcome"><div class="scenery"><div class="brand"><img src="sign.svg">PROMETEI <em>WEB</em></div><div class="pitch"><h1 data-t="hero"></h1><p>Studio · Android · Web</p></div></div><div class="connect"><div class="box"><select id="lang"></select><div class="kicker">PROMETEI / WEB LAB 0.4.0</div><h2 data-t="local"></h2><p data-t="desc"></p><button class="primary" id="preview" data-t="preview"></button>
+<div id="welcome"><div class="scenery"><div class="brand"><img src="sign.svg">PROMETEI <em>WEB</em></div><div class="pitch"><h1 data-t="hero"></h1><p>Studio · Android · Web</p></div></div><div class="connect"><div class="box"><select id="lang"></select><div class="kicker">PROMETEI / WEB LAB 0.5.0</div><h2 data-t="local"></h2><p data-t="desc"></p><button class="primary" id="preview" data-t="preview"></button>
 <details class="download"><summary data-t="get"></summary><p data-t="risk"></p>
 <a href="PRIVACY.txt" data-t="data"></a>
-<a download href="PROMETEI-Web-0.4.0.zip">↓ Opera · Chrome · Edge / ZIP</a>
-<a download href="PROMETEI-Web-Firefox-0.4.0.zip">↓ Firefox / ZIP</a>
+<a download href="PROMETEI-Web-0.5.0.zip">↓ Opera · Chrome · Edge / ZIP</a>
+<a download href="PROMETEI-Web-Firefox-0.5.0.zip">↓ Firefox / ZIP</a>
 <p data-t="how"></p>Firefox · about:debugging → manifest.json</details></div></div></div><div id="desk" hidden>
  <nav><img src="sign.svg" alt="PROMETEI"><button data-ico="chat" id="all" title="Чаты"></button><button data-ico="bookmark" id="saved" title="Избранное"></button><button id="market" data-ico="search" title="Радар · Объявления"></button><button id="tools" data-ico="phone" title="Инструменты Android"></button><button id="swap" data-ico="swap" title="TestSwap"></button><div class="flex"></div><button data-ico="shield" title="О соединении" id="secure"></button><button data-ico="logout" title="exit" id="quit"></button></nav>
- <aside><div class="asidehead"><h2>Чаты</h2><span id="status"></span><button class="exitWeb" data-t="exit"></button></div>
+ <aside><div class="asidehead"><h2>Чаты</h2><span id="status"></span><button id="styleBtn" title="appearance">Aa</button><button class="exitWeb" data-t="exit"></button></div>
  <label class="search"><span data-ico="search"></span><input type="search" id="query" placeholder="Поиск диалога"></label>
  <div id="filters"><button data-f="all" class="active">Все</button><button data-f="new">Новые</button><button data-f="group">Группы</button><button data-f="channel">Каналы</button></div>
  <div id="rooms"></div><div id="account"></div></aside>
@@ -19,4 +19,4 @@
  <div id="bar"><button id="studio" title="PROMETEI Studio">Aa</button><textarea rows="1" maxlength="3500" placeholder="Сообщение…" aria-label="Сообщение"></textarea><button id="faces" title="Эмодзи" data-ico="face"></button><button id="send" data-ico="send" title="Отправить"></button></div></div></main>
 </div>
 <dialog><h2></h2><p></p><button id="ok" class="primary">Понятно</button></dialog><div id="toast" hidden role="status"></div>
-<script src="main.js"></script></body></html>
+<dialog id="appearance"></dialog><div hidden id="offline"><span data-t="reconnect"></span><button id="retry" data-t="again"></button><button class="exitWeb" data-t="exit"></button></div><script src="main.js"></script></body></html>
