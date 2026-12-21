@@ -1,6 +1,6 @@
-PROMETEI Web LAB 0.6.0 • Privacy / Конфиденциальность
+PROMETEI Web 0.9.0 • Privacy / Конфиденциальность
 
-The extension pairs with the compatible Android LAB app on your local network. Only authorize a computer and Wi-Fi network you trust. The pairing code grants access to your chats and the ability to send as you once you confirm on the phone. Treat it as a secret. The code is good for two minutes. Access continues with the screen off or the app minimized. Disconnect from Profile → PROMETEI Web or use Log out in the browser.
+The extension pairs with the compatible Android PROMETEI app on your local network. Only authorize a computer and Wi-Fi network you trust. The pairing code grants access to your chats and the ability to send as you once you confirm on the phone. Treat it as a secret. The code is good for two minutes. Access continues with the screen off or the app minimized. Disconnect from Profile → PROMETEI Web or use Log out in the browser.
 
 The optional browser host permission is requested for the local IP address in your pairing code. The extension uses port 42871 only. Local HTTP carries authenticated, encrypted application messages, not TLS. The handshake uses X-Wing and a one-time QR secret. IP addresses, timing and message lengths may be visible on the network. This experimental protocol has not been independently audited.
 
@@ -8,7 +8,7 @@ Android scans a private QR. External scanners may retain scanned URLs. The exten
 Opening TestSwap launches a separate site. The extension does not forward your chats there. AI tools open on the phone. No AI provider keys are requested in the browser.
 No advertising, analytics, external scripts or background message upload by the extension.
 
-Расширение подключается к Android LAB в доверенной локальной сети. Разрешение запрашивается для IP телефона. Одноразовый код действует две минуты. Не показывайте код другим людям. После подтверждения компьютер сможет читать чаты и отправлять сообщения от вашего имени. Доступ сохраняется при сворачивании и блокировке экрана. Отключение — кнопкой выхода или в Профиле → PROMETEI Web на Android.
+Расширение подключается к Android PROMETEI в доверенной локальной сети. Разрешение запрашивается для IP телефона. Одноразовый код действует две минуты. Не показывайте код другим людям. После подтверждения компьютер сможет читать чаты и отправлять сообщения от вашего имени. Доступ сохраняется при сворачивании и блокировке экрана. Отключение — кнопкой выхода или в Профиле → PROMETEI Web на Android.
 Внешние сканеры на телефоне могут сохранить ссылку. Код и сообщения не сохраняются расширением в браузерном хранилище. Отправленные сообщения обрабатываются телефоном. Данные передаются зашифрованными внутри HTTP. Сетевые адреса, время и размер пакетов могут быть видны. Независимого аудита не было. Для чувствительной переписки используйте проверенное приложение.
 TestSwap открывается отдельно. ИИ запускается на телефоне. Ключи ИИ в браузер не передаются.
 
@@ -22,3 +22,9 @@ Web 0.6 stores sound and visual preferences locally. Text, previews and drafts m
 
 Микрофон используется для голосовых сообщений и звонков, камера для видеозвонков. Файлы отправляются через телефон по интернету. Сохранённые загрузки остаются на компьютере после выхода. Медиапоток WebRTC защищён DTLS-SRTP отдельно от X-Wing. Собеседник может видеть ваш сетевой адрес. При включении Google STUN адрес видит и Google.
 Voice notes and calls use your microphone. Video calls use your camera. Files are sent over the Internet via Android. Downloads remain on disk after logout. WebRTC media uses DTLS-SRTP separately from X-Wing. Peers may see your IP address. Optional Google STUN also exposes your IP to Google.
+
+0.7 • The paired browser can enable and stop LIVE for supported chats, list connected model names and request group or community profile updates with your account permissions. LIVE sends new messages to the selected AI provider via Android and may incur charges. Stop it separately before signing out.
+Привязанный браузер может видеть названия подключённых моделей, включать и останавливать LIVE в поддерживаемых чатах, менять оформление групп и сообществ в пределах прав вашего профиля. LIVE передаёт новые сообщения выбранному поставщику ИИ через телефон. Возможны расходы API. Отключайте LIVE отдельно перед выходом.
+
+0.8 • Linked browsers can request nearby Bluetooth display names and signal levels from Android, search listings, change favorites and saved searches, and send drafts to the phone. Publication stays on Android. TestSwap opens as a separate site. TestSwap chat is held on its server for up to 30 days without end-to-end encryption.
+Привязанный браузер может запросить у телефона отображаемые имена и уровень сигнала Bluetooth, искать объявления, менять избранное и маяки, передавать черновики на телефон. Публикация выполняется на телефоне. Чаты TestSwap открываются отдельно и хранятся на сервере до 30 дней без сквозного шифрования.
