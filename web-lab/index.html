@@ -1,18 +1,16 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'"><title>Демо · PROMETEI Web</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"></head><body>
-<div id="welcome"><div class="scenery"><div class="brand"><img src="sign.svg">PROMETEI <em>WEB</em></div><div class="pitch"><h1>Чаты на большом экране</h1><p>Попробуйте Studio, поиск и черновики в демо-диалогах.</p></div></div><div class="connect"><div class="box"><div class="kicker">PROMETEI / WEB LAB</div><h2>Демо без телефона</h2><p>Все собеседники вымышлены. Ваш текст остаётся в этой вкладке до выхода. Не вводите личные данные.</p><button class="primary" id="preview">Попробовать Studio ↗</button>
-<details class="download"><summary>Скачать расширение · Download LAB 0.3.0</summary>
-<p>Экспериментальная версия. Для настоящих чатов нужны Android LAB 174, доверенная сеть Wi-Fi и подтверждение на телефоне. Версия 172 не подходит. Компьютер сможет читать сообщения и отправлять их от вашего имени. Независимого аудита не было. Используйте тестовый профиль.</p>
-<p lang="en">Experimental, unaudited. Requires Android LAB 174 on trusted Wi-Fi. Pairing grants chat access and sending rights. Use a test profile only.</p>
-<a href="PRIVACY.txt">Конфиденциальность / Privacy</a>
-<a download href="PROMETEI-Web-0.3.0.zip">↓ Opera · Chrome · Edge / ZIP</a>
-<a download href="PROMETEI-Web-Firefox-0.3.0.zip">↓ Firefox · временная установка / ZIP</a>
-<p>Распакуйте архив. В Opera откройте opera://extensions, включите режим разработчика и выберите «Загрузить распакованное расширение». Инструкция для Firefox в README.txt.</p></details></div></div></div><div id="desk" hidden>
- <nav><img src="sign.svg" alt="PROMETEI"><button data-ico="chat" id="all" title="Чаты"></button><button data-ico="bookmark" id="saved" title="Избранное"></button><button id="market" data-ico="search" title="Радар · Объявления"></button><button id="tools" data-ico="phone" title="Инструменты Android"></button><button id="swap" data-ico="swap" title="TestSwap"></button><div class="flex"></div><button data-ico="shield" title="О соединении" id="secure"></button><button data-ico="logout" title="Отключить" id="quit"></button></nav>
- <aside><div class="asidehead"><h2>Чаты</h2><span id="status"></span></div>
+<div id="welcome"><div class="scenery"><div class="brand"><img src="sign.svg">PROMETEI <em>WEB</em></div><div class="pitch"><h1 data-t="hero"></h1><p>Studio · Android · Web</p></div></div><div class="connect"><div class="box"><select id="lang"></select><div class="kicker">PROMETEI / WEB LAB 0.4.0</div><h2 data-t="local"></h2><p data-t="desc"></p><button class="primary" id="preview" data-t="preview"></button>
+<details class="download"><summary data-t="get"></summary><p data-t="risk"></p>
+<a href="PRIVACY.txt" data-t="data"></a>
+<a download href="PROMETEI-Web-0.4.0.zip">↓ Opera · Chrome · Edge / ZIP</a>
+<a download href="PROMETEI-Web-Firefox-0.4.0.zip">↓ Firefox / ZIP</a>
+<p data-t="how"></p>Firefox · about:debugging → manifest.json</details></div></div></div><div id="desk" hidden>
+ <nav><img src="sign.svg" alt="PROMETEI"><button data-ico="chat" id="all" title="Чаты"></button><button data-ico="bookmark" id="saved" title="Избранное"></button><button id="market" data-ico="search" title="Радар · Объявления"></button><button id="tools" data-ico="phone" title="Инструменты Android"></button><button id="swap" data-ico="swap" title="TestSwap"></button><div class="flex"></div><button data-ico="shield" title="О соединении" id="secure"></button><button data-ico="logout" title="exit" id="quit"></button></nav>
+ <aside><div class="asidehead"><h2>Чаты</h2><span id="status"></span><button class="exitWeb" data-t="exit"></button></div>
  <label class="search"><span data-ico="search"></span><input type="search" id="query" placeholder="Поиск диалога"></label>
  <div id="filters"><button data-f="all" class="active">Все</button><button data-f="new">Новые</button><button data-f="group">Группы</button><button data-f="channel">Каналы</button></div>
  <div id="rooms"></div><div id="account"></div></aside>
- <main><header><button data-ico="back" id="back" title="К списку"></button><div id="contact"></div><button id="pin" data-ico="pin" title="Закрепить на время сеанса"></button><button data-ico="search" id="search" title="Найти сообщение"></button><button id="ai" title="Открыть ИИ на телефоне">✦ ИИ</button><button id="phone" data-ico="phone" title="Открыть чат на телефоне"></button></header>
+ <main><header><button class="exitWeb narrow" data-t="exit"></button><button data-ico="back" id="back" title="К списку"></button><div id="contact"></div><button id="pin" data-ico="pin" title="Закрепить на время сеанса"></button><button data-ico="search" id="search" title="Найти сообщение"></button><button id="ai" title="Открыть ИИ на телефоне">✦ ИИ</button><button id="phone" data-ico="phone" title="Открыть чат на телефоне"></button></header>
  <input id="inchat" type="search" placeholder="Поиск по загруженным сообщениям" hidden>
  <div id="thread"></div>
  <div id="composer">
