@@ -55,6 +55,10 @@ function card(root,a,own=false) {
   meter(row,a);
   const actions=group(row,'cardfoot');
   const busy=matches.has(a.id);
+  if(!own&&busy){
+    const accepted=liveRequests.find(r=>exchangeOpen(r,liveTests)&&(r.sender===me.id?r.target_app:r.own_app)===a.id);
+    if(accepted)addSwapButton(actions,accepted.id);
+  }
   const label=own?'Manage':busy?'Invitation':spots(a)?'View test':'Goal reached';
   const main=button(actions,label,()=>openApp(a,own));
   main.setAttribute('aria-label',tr(label)+' · '+a.name);
