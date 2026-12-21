@@ -638,3 +638,13 @@ console.log('RENDER_DOMAIN_PASS',originGuard.checked,'text files checked,',origi
 
 // Google and other public site crawlers may index the pages. Do not add invented verification tokens.
 console.log('Built',urls.length,'crawlable URLs for',base,'in',output);
+
+// Web LAB is independent of signed-in services and of the Android release.
+fs.cpSync(path.join(source,'web-lab'),path.join(output,'web-lab'),{recursive:true});
+for(const lang of locales){
+ const home=path.join(output,lang==='en'?'':lang,'index.html');
+ if(!fs.existsSync(home))continue;
+ const text={en:'Try the demo',ru:'Открыть демо',uk:'Відкрити демо',es:'Ver demo',de:'Demo öffnen',zh:'打开演示',ja:'デモを開く'}[lang];
+ const card='<div class="container" style="padding-block:14px"><a href="/web-lab/" style="display:inline-flex;align-items:center;gap:12px;background:linear-gradient(105deg,#142948,#283062);border:1px solid #5179aa;border-radius:24px;padding:11px 18px;color:#edfbff;text-decoration:none"><b>PROMETEI Web</b> <span style="color:#80fadb">LAB · '+text+' ↗</span></a></div>';
+ fs.writeFileSync(home,fs.readFileSync(home,'utf8').replace(/<main\b[^>]*>/i,m=>m+card));
+}
