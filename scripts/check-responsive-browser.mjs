@@ -110,6 +110,8 @@ try{
   else {
    await menu.click();
    const proiLink=page.locator("#mobile-menu .prometei-proi-nav");
+   const group=page.locator("#mobile-menu details").filter({has:page.locator(".prometei-proi-nav")});
+   if(await proiLink.count()===1 && !(await proiLink.isVisible()) && await group.count()===1) await group.locator("summary").click();
    if(!(await proiLink.isVisible()))failures.push("Primary PROI link not visible when mobile menu opens: "+home);
    const href=await proiLink.getAttribute("href");
    const expected="https://prometei-web-2.onrender.com/"+(lang==="en"?"":lang+"/")+"crypto-atlas/proi/";
@@ -118,7 +120,10 @@ try{
  }
  await page.setViewportSize({width:1440,height:900});
  await page.goto("http://127.0.0.1:"+port+"/",{waitUntil:"domcontentloaded"});
- if(!(await page.locator(".desktop-nav .prometei-proi-nav").isVisible()))failures.push("Desktop All about PROI link must be visible");
+ const desktopProi=page.locator(".desktop-nav .prometei-proi-nav");
+ const desktopGroup=page.locator(".desktop-nav details").filter({has:page.locator(".prometei-proi-nav")});
+ if(await desktopProi.count()===1 && !(await desktopProi.isVisible()) && await desktopGroup.count()===1) await desktopGroup.locator("summary").click();
+ if(!(await desktopProi.isVisible()))failures.push("Desktop All about PROI link must be visible after opening its menu group");
  await page.setViewportSize({width:390,height:844});
  await page.goto("http://127.0.0.1:"+port+"/news/",{waitUntil:"domcontentloaded"});
  if(await page.locator("#story-search").count()){

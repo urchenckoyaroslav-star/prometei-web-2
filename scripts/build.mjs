@@ -611,7 +611,8 @@ if (renderEditorial) {
   const published = new Set(urls);
   for (const locale of locales) {
     const home = path.join(output,locale==='en'?'':locale,'index.html');
-    fs.writeFileSync(home, addLivingSpark(refreshHome(fs.readFileSync(home,'utf8'),locale,published),locale));
+    // The localized masthead replaces the prior navigation; restore the canonical PROI entry afterward.
+    fs.writeFileSync(home, addLivingSpark(putProiInMainMenu(refreshHome(fs.readFileSync(home,'utf8'),locale,published)),locale));
   }
   fs.copyFileSync(path.join(source,'scripts','ru-home.css'),path.join(output,'ru-home.css'));
   validateLivingSpark();
