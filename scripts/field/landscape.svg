@@ -1,0 +1,24 @@
+<svg viewBox="0 0 480 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101c3b"/><stop offset=".65" stop-color="var(--accent)" stop-opacity=".52"/><stop offset="1" stop-color="#172743"/></linearGradient>
+<radialGradient id="light"><stop stop-color="var(--accent)" stop-opacity=".8"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient>
+<path id="tree" d="M0 0l-8 18h4l-9 16h6l-12 21h16v9h6v-9h16L7 34h6L4 18h4Z"/>
+<g id="phone"><rect x="-22" y="-43" width="44" height="86" rx="9" fill="#101e35" stroke="var(--accent)" stroke-width="2"/><path d="M-5-36H5M-5 36H5" stroke="#dff" stroke-width="3" stroke-linecap="round"/><path d="M-12-11H12V5H-3L-10 11V5H-12Z" fill="var(--accent)"/><circle r="3" cy="63" fill="var(--accent)"/></g>
+</defs>
+<rect width="480" height="400" rx="36" fill="url(#sky)"/>
+<circle cx="319" cy="143" r="142" fill="url(#light)"/><circle cx="319" cy="143" r="64" fill="#fff5d8"/>
+<g stroke="#fff" opacity=".28"><circle cx="319" cy="143" r="78"/><circle cx="319" cy="143" r="98"/><circle cx="319" cy="143" r="121"/></g>
+<path d="M0 228L92 133 155 185 195 163 257 213 348 119 396 166 429 154 480 211V331H0Z" fill="#395276"/>
+<path d="M296 173L348 119 396 166 361 149 349 158 337 142Z M49 178L92 133 133 167 95 153 85 162 82 153Z" fill="#d7eeff"/>
+<path d="M0 174L100 239 178 199 273 262 401 195 480 222V340H0Z" fill="#1d3956"/>
+<path d="M0 249L86 266 129 255 214 294 335 263 480 238V340H0Z" fill="#10263c"/>
+<path d="M113 286H362L318 312 379 334 273 376H172L288 335 244 311Z" fill="url(#sky)"/>
+<path d="M0 287L143 281 251 316 137 348 219 400H36Q0 400 0 364ZM480 269L364 283 294 314 343 337 233 400H444Q480 400 480 364Z" fill="#091828"/>
+<g fill="#091828"><use href="#tree" transform="translate(31 184) scale(1.9)"/><use href="#tree" transform="translate(65 225) scale(1.3)"/><use href="#tree" transform="translate(454 162) scale(2)"/><use href="#tree" transform="translate(414 218) scale(1.2)"/></g>
+<path d="M117 211Q238 51 363 211" stroke="var(--accent)" stroke-width="3" stroke-dasharray="4 8" stroke-linecap="round"/>
+<use href="#phone" x="117" y="211"/><use href="#phone" x="363" y="211"/>
+<circle cx="239" cy="131" r="27" fill="#0b1b32" stroke="var(--accent)" stroke-width="2"/>
+<g stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" transform="translate(239 131)">
+<path d="SYMBOL"/></g>
+<g fill="#fafcff"><circle cx="74" cy="81" r="2"/><circle cx="220" cy="31" r="2"/><circle cx="161" cy="120" r="1.5"/><circle cx="405" cy="56" r="2"/><circle cx="104" cy="39" r="1"/><path d="M146 48l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z"/></g>
+</svg>
