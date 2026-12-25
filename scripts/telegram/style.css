@@ -2,3 +2,11 @@
 @media(max-width:1050px){.links{display:none}header details{margin-left:auto}.hero{grid-template-columns:55% 45%}.buttons{gap:15px;font-size:16px}.hero p{font-size:18px}article{padding:20px}}
 @media(max-width:800px){header{height:68px;gap:12px;font-size:14px}.brand{font-size:21px;gap:6px}.brand b{width:32px;height:32px;font-size:23px;border-radius:10px}header .cta{padding:10px 12px}header .cta svg{display:none}.hero,.cards{grid-template-columns:100%}.hero{text-align:center;padding:36px 0 12px}.hero>svg{max-width:400px;margin:12px auto 0}.hero p,small{margin:auto}.buttons{justify-content:center;margin-top:22px}h1{font-size:clamp(34px,8.5vw,52px);margin:18px 0}section{padding:42px 0}.hero p{font-size:17px}.buttons .cta{padding:15px 12px}footer{gap:16px}h2{margin-bottom:22px}}
 @media(max-width:420px){header .cta{font-size:0;padding:10px;gap:0}header .cta svg{display:block}.buttons{flex-direction:column}.buttons .cta{width:100%;font-size:15px}small{font-size:13px}}
+
+header details div{right:0;top:calc(100% + 12px);width:175px;max-height:70vh;overflow:auto;padding:6px}
+header details div a{display:block;padding:4px 14px;border-radius:8px;line-height:2.1}
+header details div a:hover,header details div a[aria-current]{background:#eff7ff;color:#065bb7}
+:lang(ja) h1,:lang(zh) h1{line-height:1.26;letter-spacing:-.025em;text-wrap:balance}
+html:is(:lang(zh),:lang(ja)) :is(h2,h3){line-height:1.32;letter-spacing:0}
+.hero>div,article{min-width:0;overflow-wrap:anywhere}
+@media(max-width:540px){header .cta{font-size:0;padding:10px;gap:0}header .cta svg{display:block}header details div{right:-40px}}
