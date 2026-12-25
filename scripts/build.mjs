@@ -265,7 +265,10 @@ fs.writeFileSync(servicePath,fs.readFileSync(servicePath,'utf8').replaceAll(lega
 const sponsorPath=path.join(output,'advertise','index.html');
 if(!fs.existsSync(sponsorPath))throw Error('Sponsorship landing page missing');
 fs.writeFileSync(sponsorPath,fs.readFileSync(sponsorPath,'utf8').replaceAll(legacyOrigin,site.origin),'utf8');
+import {buildField} from './field/build.mjs';
 const guideUrls=generateGuides(output,base);
+const field=buildField(output,base);
+guideUrls.push(...field.urls);
 const cryptoUrls=generateCryptoAtlas(output,base);
 const lunarUrls=generateLunarProi(output,base);
 const weeklyNewsUrls=generateWeeklyNews(output,base);
@@ -587,6 +590,7 @@ const agentSections=[
 ];
 const agentLines=['# PROMETEI','','> Official multilingual site for PROMETEI Messenger and associated editorial and developer projects.','','## Main resources','',...agentSections.filter(([,slug])=>urls.includes(slug)).map(([title,slug,description])=>'- ['+title+']('+base+slug+'): '+description),'','## Language homepages','',...locales.map(l=>'- ['+mappings[l]+']('+base+(l==='en'?'':l+'/')+')'),'','## Complete page discovery','','- [XML sitemap]('+base+'sitemap.xml)','','Check the linked pages for current product limitations, dates and source references.',''];
 agentLines.splice(agentLines.indexOf('## Complete page discovery'),0,'## Related official resources','','- [Living Spark interactive network model]('+base+'#living-spark): educational browser simulation; not a live messaging, performance or encryption test.','- [PROMETEI AEGIS editorial article](https://prometeiweb.wordpress.com/2026/12/12/prometei-aegis-post-quantum-messenger-offline/): original security development and limitations.','- [TestSwap platform](https://prometei-id-pilot.onrender.com/): public discovery and voluntary testing community.','','');
+agentLines.push(...field.links,'');
 fs.writeFileSync(path.join(output,'llms.txt'),agentLines.join('\n'));
 if(renderEditorial)fs.writeFileSync(path.join(output,'2ffaea63d0b14c9180a5705beaf8f551.txt'),'2ffaea63d0b14c9180a5705beaf8f551');
 fs.writeFileSync(path.join(output,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n\n/assets/*\n  Cache-Control: public, max-age=3600\n\n/llms.txt\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: public, max-age=3600\n`);
