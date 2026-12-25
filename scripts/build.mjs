@@ -430,8 +430,10 @@ function buildMeetLab() {
   }
 }
 buildMeetLab();
+generate(output,base);
 applyGlobalQualityStyles(output);
-const urls=[...new Set([...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...testswapUrls,meetLabRoute,...Object.values(tanksRoutes),'tanks-titan-arena/privacy/','advertise/','services/','site-map/'])];
+import {generate,routes as telegramRoutes} from './telegram/build.mjs';
+const urls=[...new Set([...telegramRoutes,...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...testswapUrls,meetLabRoute,...Object.values(tanksRoutes),'tanks-titan-arena/privacy/','advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
@@ -648,3 +650,4 @@ for(const lang of locales){
  const card='<div class="container" style="padding-block:14px"><a href="/web-lab/" style="display:inline-flex;align-items:center;gap:12px;background:linear-gradient(105deg,#142948,#283062);border:1px solid #5179aa;border-radius:24px;padding:11px 18px;color:#edfbff;text-decoration:none"><b>PROMETEI Web</b> <span style="color:#80fadb">LAB · '+text+' ↗</span></a></div>';
  fs.writeFileSync(home,fs.readFileSync(home,'utf8').replace(/<main\b[^>]*>/i,m=>m+card));
 }
+
