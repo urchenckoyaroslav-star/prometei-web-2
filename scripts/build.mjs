@@ -430,6 +430,7 @@ function buildMeetLab() {
   }
 }
 buildMeetLab();
+generate(output,base);
 applyGlobalQualityStyles(output);
 import {generate,routes as telegramRoutes} from './telegram/build.mjs';
 const urls=[...new Set([...telegramRoutes,...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...testswapUrls,meetLabRoute,...Object.values(tanksRoutes),'tanks-titan-arena/privacy/','advertise/','services/','site-map/'])];
@@ -650,4 +651,3 @@ for(const lang of locales){
  fs.writeFileSync(home,fs.readFileSync(home,'utf8').replace(/<main\b[^>]*>/i,m=>m+card));
 }
 
-generate(output,base);

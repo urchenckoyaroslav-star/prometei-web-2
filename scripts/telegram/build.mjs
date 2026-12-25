@@ -16,13 +16,13 @@ fs.mkdirSync(dir,{recursive:true})
 const plane='<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3 2 10q-2 1 0 2l5 1.6 11-7-9 8 7.6 5.6q1.6 1 2-1L22 4q.3-1.5-1-1"/></svg>'
 const cta=(id,n=8)=>`<a class="cta" aria-label="${t[n]}" href="https://t.me/Test_android_test_bot?start=tg_${lang}_${id}">${plane}${t[n]}</a>`
 const nav=locales.map((l,k)=>`<a hreflang="${l}" href="${path.relative(dir,path.join(output,routes[k])).replaceAll('\\','/')||'.'}/index.html">${l.toUpperCase()}</a>`).join('')
-const html=`<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+const html=`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${t[7]}"><link rel="canonical" href="${url}">
 ${[...locales,'x-default'].map((l,k)=>'<link rel="alternate" hreflang="'+l+'" href="'+base+routes[k%3]+'">').join('')}
 <meta property="og:title" content="${title}"><meta property="og:description" content="${t[7]}"><meta property="og:url" content="${url}"><meta property="og:type" content="website">
 <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org','@type':'WebPage',name:title,url,inLanguage:lang,description:t[7],about:{'@type':'Service',name:'TestSwap',serviceType:t[36]}})}</script>
-<style>${read('style.css')}</style>
-<header><a class="brand" href="#"><b>⇄</b>TestSwap</a><nav><a href="#how">${t[0]}</a><a href="#guide">${t[1]}</a><a href="#faq">${t[2]}</a></nav><details><summary>${lang.toUpperCase()} ⌄</summary><div>${nav}</div></details>${cta('top',3)}</header>
+<style>${read('style.css')}</style></head><body>
+<header><a class="brand" href="#"><b>⇄</b>TestSwap</a><div class="links" role="navigation"><a href="#how">${t[0]}</a><a href="#guide">${t[1]}</a><a href="#faq">${t[2]}</a></div><details><summary>${lang.toUpperCase()} ⌄</summary><div>${nav}</div></details>${cta('top',3)}</header>
 <main><div class="sky"><section class="hero"><div><small><i></i>${t[4]}</small><h1>${t[5].replace(/12 .+/,'<em>$&</em>')} ${t[6]}</h1><p>${t[7]}</p><div class="buttons">${cta('hero')}<a href="#guide">${t[9]} ↓</a></div></div>${read('flight.svg').replace('<svg ','<svg aria-hidden="true" ')}</section></div>
 <section id="how"><h2>${t[10]}</h2><div class="cards">${[11,13,15].map((n,j)=>`<article><b>0${j+1}</b><h3>${t[n]}</h3><p>${t[n+1]}</p></article>`).join('')}</div></section>
 <section id="guide"><h2>${t[17]}</h2><p>${t[18]}</p><output></output>${[19,21,23,25].map(n=>`<label><input type="checkbox"><span><strong>${t[n]}</strong>${t[n+1]}</span></label>`).join('')}
@@ -34,7 +34,7 @@ const checks=[...document.querySelectorAll('input')];
 function update(){let saved='';try{localStorage.setItem('ts-guide',checks.map(c=>+c.checked).join(''));saved=' · ${t[35]}'}catch{}
 document.querySelector('output').textContent=checks.filter(c=>c.checked).length+' / 4'+saved}
 checks.forEach((c,i)=>{try{c.checked=localStorage.getItem('ts-guide')?.[i]==='1'}catch{}c.onchange=update});update()
-</script></html>`
+</script></body></html>`
 fs.writeFileSync(path.join(dir,'index.html'),html)
 })
 }
