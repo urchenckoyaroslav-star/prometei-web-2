@@ -46,6 +46,12 @@ for(const url of sitemapURLs){
  assert.equal(c,url,"Sitemap and canonical disagree: "+url);
  assert.ok(/<h1\b[^>]*>/i.test(html),"H1 missing: "+url);
  assert.ok(!/<meta[^>]*name="robots"[^>]*noindex/i.test(html),"Indexable sitemap page is noindex: "+url);
+ // Game privacy policies are intentionally standalone and must not promote unrelated apps.
+ const legalOnly = new Set(["/privacy-neon-rift", "/tanks-titan-arena/privacy/"]).has(new URL(url).pathname);
+ if (legalOnly) {
+   assert.ok(!html.includes('class="prometei-install-band"'),"Unexpected promotional install banner on game privacy policy: "+url);
+   assert.ok(!html.includes('class="prometei-partner-link"'),"Unexpected sponsor link on game privacy policy: "+url);
+ } else {
  assert.ok(html.includes('href="/site-quality.css"'),"Shared responsive layer missing: "+url);
  assert.ok(html.includes('class="prometei-install-band"'),"Universal Play download band missing: "+url);
  assert.ok(html.includes('class="prometei-install-button" href="https://play.google.com/store/apps/details?id=com.meshnetwork.app"'),"Direct official Google Play URL missing: "+url);
@@ -62,6 +68,8 @@ for(const url of sitemapURLs){
      assert.equal((nav.match(/class="prometei-proi-nav"/g)||[]).length,1,"PROI entry missing/duplicated in main nav: "+url);
      assert.ok(nav.includes('href="'+expectedHref+'"'),"PROI main nav must point to the language-matched page: "+url);
    }
+ }
+
  }
 
  for(const img of html.matchAll(/<img\b[^>]*>/gi)){
