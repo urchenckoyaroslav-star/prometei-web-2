@@ -650,7 +650,7 @@ fs.cpSync(path.join(source,'web-lab'),path.join(output,'web-lab'),{recursive:tru
 for(const lang of locales){
  const home=path.join(output,lang==='en'?'':lang,'index.html');
  if(!fs.existsSync(home))continue;
- const text={en:'Try the demo',ru:'Открыть демо',uk:'Відкрити демо',es:'Ver demo',de:'Demo öffnen',zh:'打开演示',ja:'デモを開く'}[lang];
+ const text={en:'Download & demo',ru:'Скачать и открыть демо',uk:'Завантажити й відкрити демо',es:'Descarga y demo',de:'Download und Demo',zh:'下载和演示',ja:'ダウンロードとデモ'}[lang];
  const card='<div class="container" style="padding-block:14px"><a href="/web-lab/" style="display:inline-flex;align-items:center;gap:12px;background:linear-gradient(105deg,#142948,#283062);border:1px solid #5179aa;border-radius:24px;padding:11px 18px;color:#edfbff;text-decoration:none"><b>PROMETEI Web</b> <span style="color:#80fadb">LAB · '+text+' ↗</span></a></div>';
  fs.writeFileSync(home,fs.readFileSync(home,'utf8').replace(/<main\b[^>]*>/i,m=>m+card));
 }
