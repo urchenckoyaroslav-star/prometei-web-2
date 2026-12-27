@@ -1,4 +1,5 @@
 import {fontCSS,agentMap} from './agents.mjs';
+import {benefits,benefitsMarkup} from './benefits.mjs';
 import {readFileSync} from 'node:fs';
 import {testingHelp} from './testing-guide.mjs';
 import {growthGuideLinks,growthSitemapEntries,growthGuideTitles} from './growth-guides.mjs';
@@ -45,7 +46,7 @@ function seoFor(siteOrigin){
   const urls=Object.fromEntries(languages.map(lang=>[lang,lang==='en'?root:root+'?lang='+lang]));
   const alternatives=[...languages,'x-default'].map(lang=>'<link rel="alternate" hreflang="'+lang+'" href="'+escape(urls[lang]||root)+'">').join('\n');
   const languageLinks=languages.map(lang=>'<a href="'+escape(urls[lang])+'" hreflang="'+lang+'" lang="'+lang+'">'+languageNames[lang]+'</a>').join(' ');
-  const sitemap='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+languages.map(lang=>'<url><loc>'+escape(urls[lang])+'</loc><lastmod>2026-12-16</lastmod></url>') .join('')+growthSitemapEntries(siteOrigin)+agentMap(siteOrigin)+'</urlset>';
+  const sitemap='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+languages.map(lang=>'<url><loc>'+escape(urls[lang])+'</loc><lastmod>2026-12-27</lastmod></url>') .join('')+growthSitemapEntries(siteOrigin)+agentMap(siteOrigin)+'</urlset>';
   return {urls,alternatives,languageLinks,sitemap,siteOrigin};
 }
 const seo = new Map([legacyOrigin,customOrigin].map(siteOrigin=>[siteOrigin,seoFor(siteOrigin)]));
@@ -56,11 +57,11 @@ export const pilotSitemap = pilotSitemapFor(legacyOrigin);
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const clientHelp = 'const publicTestingHelp = ' + JSON.stringify(testingHelp).replaceAll('<', '\\u003c') + ';\n';
 const walletData = JSON.stringify(JSON.parse(read('./ui/wallets.json'))).replaceAll('<','\\u003c');
-const client = 'const walletCards = '+walletData+';\n' + 'const publicGuideTitles = ' + JSON.stringify(growthGuideTitles).replaceAll('<', '\\u003c') + ';\n' + clientHelp + 'const publicHero = ' + JSON.stringify(hero).replaceAll('<', '\\u003c') + ';\n' +
-  ['i18n','matching','workspace','catalog','guest-catalog','fast','proof','wallets','client','chat'].map(name => read('./ui/' + name + '.js')).join('\n');
+const client = 'const publicBenefits = '+JSON.stringify(benefits).replaceAll('<','\\u003c')+';\n' + 'const walletCards = '+walletData+';\n' + 'const publicGuideTitles = ' + JSON.stringify(growthGuideTitles).replaceAll('<', '\\u003c') + ';\n' + clientHelp + 'const publicHero = ' + JSON.stringify(hero).replaceAll('<', '\\u003c') + ';\n' +
+  ['i18n','matching','workspace','catalog','guest-catalog','benefits','fast','proof','wallets','client','chat'].map(name => read('./ui/' + name + '.js')).join('\n');
 export const controlPalette = read('./ui/controls.css');
 const template = read('./testswap-pilot.html').replace('/* styles */', () =>
-  '@layer testswap-base {\n' + read('./ui/styles.css') + '\n}\n' + controlPalette + '\n' + fontCSS + read('./ui/fast.css')+read('./ui/wallets.css'));
+  '@layer testswap-base {\n' + read('./ui/styles.css') + '\n}\n' + controlPalette + '\n' + fontCSS + read('./ui/fast.css')+read('./ui/wallets.css')+read('./ui/benefits.css'));
 function buildPages({urls,alternatives,languageLinks,siteOrigin}){return new Map(languages.map(lang => {
   const fields = {...hero[lang], agents:({ru:'ИИ-агентам',en:'AI agents',es:'Agentes IA'})[lang], lang, url:urls[lang]};
   return [lang, template
@@ -69,6 +70,7 @@ function buildPages({urls,alternatives,languageLinks,siteOrigin}){return new Map
     .replace('<!-- SEO alternatives -->', () => alternatives)
     .replace('<!-- Language links -->', () => languageLinks)
     .replace('<!-- Growth guides -->',()=>growthGuideLinks(siteOrigin,lang))
+    .replace('<!-- Benefits -->',()=>benefitsMarkup(lang))
     .replace('/* client */', () => client)];
 }));}
 const pages=new Map([...seo.entries()].map(([siteOrigin,fields])=>[siteOrigin,buildPages(fields)]));

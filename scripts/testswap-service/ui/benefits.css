@@ -1,0 +1,18 @@
+.benefit-strip{margin:0 0 16px;padding:15px 18px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.benefit-strip h2{font-size:1.1rem;line-height:1.25;margin:0 0 8px;font-weight:800}
+.benefit-strip ul{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px;margin:0;padding:0}
+.benefit-strip li{display:flex;align-items:baseline;gap:7px;min-width:0;font-size:.84rem;line-height:1.38;font-weight:650}
+.benefit-strip li>span:first-child{color:var(--mint);font-weight:900}
+.agent-invite{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 12px;margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:.8rem}
+.agent-invite a{font-weight:800;color:var(--brand);text-decoration:underline}
+.utilities .give,[data-theme=dark] .utilities .give{display:inline-flex;background:linear-gradient(110deg,#ff839c,#ffc38a,#fff4a0,#8ce6ad,#8de7fb,#b9adff,#ff98dd,#ff839c);background-size:300% 100%;color:#18213a;border:1px solid #f5a9ed;box-shadow:0 0 0 2px #aa83ff38,0 4px 13px #ba6be055;font-weight:850}
+.utilities .give .icon,[data-theme=dark] .utilities .give .icon{fill:#18213a;stroke:#18213a}
+.utilities .give:hover,[data-theme=dark] .utilities .give:hover{color:#18213a;border-color:#6334c9}
+.utilities .give:focus-visible{outline:3px solid var(--brand);outline-offset:4px}
+@keyframes supportRainbow{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+@keyframes supportPulse{0%,100%{box-shadow:0 0 0 1px #ac78fa38,0 3px 10px #9159e555}50%{box-shadow:0 0 0 4px #ac78fa50,0 4px 17px #9159e590}}
+@media(prefers-reduced-motion:no-preference){.utilities .give{animation:supportRainbow 8s linear infinite,supportPulse 3.4s ease-in-out infinite}}
+@media(prefers-reduced-motion:reduce){.utilities .give{animation:none!important}}
+@media(max-width:720px){.benefit-strip{padding:12px;margin-bottom:12px}.benefit-strip ul{grid-template-columns:1fr 1fr;gap:6px 9px}.benefit-strip li{font-size:.76rem}.agent-invite{font-size:.76rem;gap:5px 9px}.agent-invite span{flex-basis:100%}}
+@media(max-width:340px){.benefit-strip ul{grid-template-columns:1fr}}
+@media(max-width:960px){.member .utilities .give{display:inline-flex}}
