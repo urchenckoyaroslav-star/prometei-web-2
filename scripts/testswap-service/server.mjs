@@ -5,6 +5,8 @@ import pg from 'pg';
 import {OAuth2Client} from 'google-auth-library';
 import {mountPrometeiId} from './prometei-id.mjs';
 import {pilotSitemapFor} from './page.mjs';
+import {mountGrowthGuides,growthSlugs,growthResources} from './growth-guides.mjs';
+import {mountGuestCatalog,guestVisibility} from './guest-catalog.mjs';
 import {listingPackage,validatePlayLinks,TEST_LINK_SNAPSHOT_SCHEMA} from './play-links.mjs';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 
@@ -46,6 +48,7 @@ app.use((req,res,next)=>{
    return res.redirect(302,aliasOrigin+'/pilot'+queryPart);
   }
   if(req.path==='/sitemap.xml')return res.redirect(302,aliasOrigin+'/sitemap.xml');
+  if(growthSlugs.some(slug=>req.path==='/guides/'+slug||req.path==='/guides/'+slug+'/'))return res.redirect(302,aliasOrigin+req.originalUrl);
  }
  if(isAlias(req)){
   if(sessionSeconds(req)<180||req.path.startsWith('/auth/google')||req.path==='/open-prometei'){
@@ -73,6 +76,8 @@ schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS contact_verified bool
 schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_id text UNIQUE');
 schema.push("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_prometei_contact_format' AND conrelid='ts_users'::regclass) THEN ALTER TABLE ts_users ADD CONSTRAINT ts_prometei_contact_format CHECK (prometei_contact IS NULL OR (length(prometei_contact)=66 AND prometei_contact ~ '^0x[0-9A-Fa-f]{64}$')); END IF; END $$");
 schema.push('ALTER TABLE ts_apps ADD COLUMN IF NOT EXISTS duration_days integer NOT NULL DEFAULT 14 CHECK(duration_days BETWEEN 1 AND 20)');
+// Existing listings remain members-only until their owner explicitly opts in.
+schema.push('ALTER TABLE ts_apps ADD COLUMN IF NOT EXISTS catalog_public boolean NOT NULL DEFAULT false');
 schema.push('ALTER TABLE ts_tests ADD COLUMN IF NOT EXISTS duration_days integer NOT NULL DEFAULT 14 CHECK(duration_days BETWEEN 1 AND 20)');
 schema.push("ALTER TABLE ts_tests ADD COLUMN IF NOT EXISTS leave_reason text CHECK(leave_reason IN ('schedule','access','technical','other','unspecified'))");
 schema.push("DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_notes_day_check' AND conrelid='ts_notes'::regclass) THEN ALTER TABLE ts_notes DROP CONSTRAINT ts_notes_day_check; END IF; ALTER TABLE ts_notes ADD CONSTRAINT ts_notes_day_check CHECK(day BETWEEN 1 AND 20); END $$");
@@ -110,9 +115,10 @@ app.get(['/android-testers','/12-testers-for-android'],(req,res)=>{
 app.get('/googlef8c9197781000b60.html', (req, res) => {
  res.type('text/plain').send('google-site-verification: googlef8c9197781000b60.html');
 });
-app.get('/robots.txt',(req,res)=>res.type('text/plain').send("# Public product information and its guide can be crawled by search engines and AI search bots.\nUser-agent: *\nAllow: /pilot\nAllow: /llms.txt\nDisallow: /auth/\nDisallow: /api/\nDisallow: /open-prometei\nSitemap: "+publicOrigin()+"/sitemap.xml\n"));
-app.get('/sitemap.xml',(req,res)=>res.type('application/xml').send(pilotSitemapFor(browserOrigin(req))));
-app.get('/llms.txt',(req,res)=>res.type('text/plain').send("# 12 Testers for Android Apps by PROMETEI\n\n> Also known as TestSwap by PROMETEI. Free Android app testing exchange for independent developers and volunteer testers. The web service uses PROMETEI sign-in. Donations are optional.\n\nPeople can list a Google Play closed test or a public release, volunteer to test someone else's app, or propose a two-way exchange. After an invitation is accepted, each tester confirms participation for their assignment and records feedback in its own day-by-day diary. The diary is self-reported; it does not send or verify Google Play enrollment and does not guarantee Play approval. TestSwap does not require paid installs or ratings.\n\n## Official public resources\n\n- [TestSwap website](https://prometei-id-pilot.onrender.com/pilot): Sign-in, public overview, and entry to the members' workspace.\n- [TestSwap en español](https://prometei-id-pilot.onrender.com/pilot?lang=es): Pruebas cerradas de apps Android e intercambio de pruebas.\n- [TestSwap на русском](https://prometei-id-pilot.onrender.com/pilot?lang=ru): Поиск тестировщиков и обмен тестами Android-приложений.\n- [Google Play closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465): At least 12 testers opted in continuously for 14 days on applicable personal developer accounts.\n- [How to find Android beta testers](https://prometei-id-pilot.onrender.com/pilot#closed-testing-guide): Finding 12 testers, closed-test opt-in, and exchanging real app tests.\n- [Official guide in English](https://prometei-web-2.onrender.com/testswap/): How app listings and volunteer exchanges work.\n- [Official guide in Russian](https://prometei-web-2.onrender.com/ru/testswap/): Руководство по обмену тестами.\n- [Original launch article](https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/): Project announcement.\n- [Official Telegram bot](https://t.me/Test_android_test_bot): Companion bot.\n".replaceAll('https://prometei-id-pilot.onrender.com/pilot',publicOrigin()+'/pilot')));
+app.get('/robots.txt',(req,res)=>res.type('text/plain').send("# Public product information and its guide can be crawled by search engines and AI search bots.\nUser-agent: *\nAllow: /pilot\nAllow: /guides/\nAllow: /llms.txt\nDisallow: /auth/\nDisallow: /api/\nDisallow: /open-prometei\nSitemap: "+publicOrigin()+"/sitemap.xml\n"));
+app.get('/sitemap.xml',(req,res)=>res.type('application/xml').send(pilotSitemapFor(publicOrigin())));
+mountGrowthGuides(app,publicOrigin);
+app.get('/llms.txt',(req,res)=>res.type('text/plain').send("# 12 Testers for Android Apps by PROMETEI\n\n> Also known as TestSwap by PROMETEI. Free Android app testing exchange for independent developers and volunteer testers. The web service uses PROMETEI sign-in. Donations are optional.\n\nPeople can list a Google Play closed test or a public release, volunteer to test someone else's app, or propose a two-way exchange. After an invitation is accepted, each tester confirms participation for their assignment and records feedback in its own day-by-day diary. The diary is self-reported; it does not send or verify Google Play enrollment and does not guarantee Play approval. TestSwap does not require paid installs or ratings.\n\n## Official public resources\n\n- [TestSwap website](https://prometei-id-pilot.onrender.com/pilot): Sign-in, public overview, and entry to the members' workspace.\n- [TestSwap en español](https://prometei-id-pilot.onrender.com/pilot?lang=es): Pruebas cerradas de apps Android e intercambio de pruebas.\n- [TestSwap на русском](https://prometei-id-pilot.onrender.com/pilot?lang=ru): Поиск тестировщиков и обмен тестами Android-приложений.\n- [Google Play closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465): At least 12 testers opted in continuously for 14 days on applicable personal developer accounts.\n- [How to find Android beta testers](https://prometei-id-pilot.onrender.com/pilot#closed-testing-guide): Finding 12 testers, closed-test opt-in, and exchanging real app tests.\n- [Official guide in English](https://prometei-web-2.onrender.com/testswap/): How app listings and volunteer exchanges work.\n- [Official guide in Russian](https://prometei-web-2.onrender.com/ru/testswap/): Руководство по обмену тестами.\n- [Original launch article](https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/): Project announcement.\n- [Official Telegram bot](https://t.me/Test_android_test_bot): Companion bot.\n".replaceAll('https://prometei-id-pilot.onrender.com/pilot',publicOrigin()+'/pilot')+'\n## Practical testing guides\n'+growthResources(publicOrigin())+'\n'));
 
 if(pidEnabled)await mountPrometeiId(app,pool,origin,{browserHash,sessionSeconds,pageOrigin:browserOrigin});
 app.get('/auth/google',async(req,res)=>{
@@ -186,6 +192,7 @@ async function partnerApps(req) {
  return data.rows;
 }
 app.get('/api/apps',auth,async(req,res)=>res.json(await partnerApps(req)));
+mountGuestCatalog(app,query);
 async function ownApps(req) {
  return (await query(`
    SELECT a.*,(SELECT count(DISTINCT t.tester)::int FROM ts_tests t WHERE t.app_id=a.id AND t.left_at IS NULL) AS assigned_count
@@ -194,6 +201,7 @@ async function ownApps(req) {
 app.get('/api/my-apps',auth,async(req,res)=>res.json(await ownApps(req)));
 async function saveApp(req,res){
  const input=appInput(req.body);if(input.error)return error(res,400,input.error);
+ const visibility=guestVisibility(req.body);if(visibility===undefined)return error(res,400,'invalid_visibility');
  const id=req.params.id;
  const c=await pool.connect();
  try{
@@ -213,8 +221,8 @@ async function saveApp(req,res){
    }
    if(!editing&&apps.length>=50){await c.query('ROLLBACK');return error(res,409,'app_limit')}
   }
-  const result=id?await c.query('UPDATE ts_apps SET name=$3,description=$4,kind=$5,category=$6,lang=$7,group_url=$8,opt_url=$9,play_url=$10,target=$11,duration_days=$12 WHERE id=$1 AND owner=$2 RETURNING *',[id,req.uid,...input.values]):
-   await c.query('INSERT INTO ts_apps(id,owner,name,description,kind,category,lang,group_url,opt_url,play_url,target,duration_days) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *',[randomUUID(),req.uid,...input.values]);
+  const result=id?await c.query('UPDATE ts_apps SET name=$3,description=$4,kind=$5,category=$6,lang=$7,group_url=$8,opt_url=$9,play_url=$10,target=$11,duration_days=$12,catalog_public=COALESCE($13,catalog_public) WHERE id=$1 AND owner=$2 RETURNING *',[id,req.uid,...input.values,visibility]):
+   await c.query('INSERT INTO ts_apps(id,owner,name,description,kind,category,lang,group_url,opt_url,play_url,target,duration_days,catalog_public) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE($13,false)) RETURNING *',[randomUUID(),req.uid,...input.values,visibility]);
   await c.query('COMMIT');
   res.status(id?200:201).json(result.rows[0]);
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}

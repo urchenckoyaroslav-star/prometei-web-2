@@ -1,0 +1,74 @@
+{
+  "12-testers-14-days": [
+    "12 testers durante 14 días: guía práctica de pruebas cerradas en Google Play",
+    "Prepara los enlaces, reúne voluntarios reales y controla el periodo continuo antes de solicitar acceso a producción.",
+    [
+      "¿Quién necesita la prueba?",
+      "Google Play exige al menos 12 testers inscritos de forma continua durante 14 días o más antes de solicitar acceso a producción en cuentas personales de desarrollador creadas después del 13 de noviembre de 2023. Consulta Play Console para tu propia cuenta. El diario de TestSwap no verifica la elegibilidad."
+    ],
+    [
+      "Prepara las invitaciones",
+      "Crea una versión de prueba cerrada y configura el grupo o la lista de correo de testers. Comprueba que pueden inscribirse. Comparte el grupo de Google si hace falta, el enlace web de inscripción y la ficha en Google Play. Usa la misma cuenta en todos los pasos."
+    ],
+    [
+      "Recluta con margen y acuerda tareas",
+      "Si es posible, reúne entre 15 y 20 voluntarios reales: alguien podría abandonar antes de terminar. Especifica qué probar, los dispositivos compatibles y cómo comunicar errores. No exijas compras, clics en anuncios ni opiniones públicas."
+    ],
+    [
+      "Durante los 14 días",
+      "Pide a los participantes que sigan inscritos, usen la app en varias sesiones y anoten observaciones concretas. Si alguien sale y vuelve, puede necesitar otro periodo continuo de 14 días. Verifica el estado real en Play Console, corrige los fallos y repite las pruebas. Una marca en el diario no demuestra la elegibilidad."
+    ],
+    [
+      "Después de la prueba",
+      "Solicita acceso a producción cuando Play Console indique que cumples las condiciones. Describe la participación y los cambios reales con honestidad. Google revisa las solicitudes por separado; completar la prueba no garantiza su aprobación."
+    ]
+  ],
+  "free-android-app-testing": [
+    "Pruebas gratuitas de apps Android: cómo conseguir comentarios útiles",
+    "Un método práctico para desarrolladores independientes y voluntarios: tareas, dispositivos reales e informes de errores útiles.",
+    [
+      "Empieza con un plan",
+      "Elige tres comprobaciones concretas, no solo la instalación. En un juego, prueba el primer nivel, el sonido y la recuperación del progreso. En una herramienta, comprueba la configuración, la función principal y si conserva el estado al reiniciar. Explica el resultado esperado y el tiempo necesario."
+    ],
+    [
+      "Busca dispositivos adecuados",
+      "TestSwap es una comunidad gratuita de desarrolladores y voluntarios. Publica una ficha, consulta el catálogo u ofrece probar otro proyecto. También puedes colaborar sin tener una app propia. Indica idioma, duración, versiones de Android admitidas y el tipo de comentarios que buscas."
+    ],
+    [
+      "Redacta un informe de error útil",
+      "Registra la versión de la app, el modelo del teléfono o tableta y la versión de Android. Describe los pasos, el resultado esperado y el real. Adjunta una captura solo cuando sea útil; oculta datos personales, credenciales y datos de pago. Distingue errores de sugerencias."
+    ],
+    [
+      "Separa el coste de las pruebas de la evidencia",
+      "El intercambio es voluntario: no requiere pagar, comprar aplicaciones, pulsar anuncios ni dejar valoraciones públicas. Una prueba útil es más que una captura de instalación. Las condiciones de Google Play se verifican en Play Console; los registros de TestSwap no prueban el acceso a producción."
+    ],
+    [
+      "Toma una decisión de publicación",
+      "Agrupa los problemas repetidos, corrige primero los más graves y pide que comprueben la siguiente versión. Agradece a los voluntarios y cuenta qué cambió. Guarda resultados honestos, incluso si no se encontraron nuevos fallos."
+    ]
+  ],
+  "test-for-test-google-play": [
+    "Test for test en Google Play: intercambio ético de pruebas Android",
+    "Encuentra a otro desarrollador, acuerda pruebas recíprocas y registra resultados sin pagos, spam ni participación falsa.",
+    [
+      "¿Qué es una prueba recíproca?",
+      "Dos desarrolladores prueban voluntariamente sus aplicaciones Android. TestSwap permite también ayudar sin intercambio cuando un tester no tiene proyecto propio. Elige el socio por tipo de app, idioma, tiempo disponible y compatibilidad del dispositivo, en vez de enviar solicitudes indiscriminadas."
+    ],
+    [
+      "Envía una propuesta clara",
+      "Explica en dos frases para qué sirve tu app, el plazo y las dos o tres tareas principales. Pregunta si le interesa el intercambio. Ejemplo: “Puedo probar el inicio de sesión y el guardado de progreso en Android 13. ¿Te gustaría probar el primer nivel y los ajustes de mi juego?”"
+    ],
+    [
+      "Acuerda las condiciones antes de compartir enlaces",
+      "Espera el consentimiento antes de compartir datos de acceso a la prueba. Usa la misma cuenta de Google para grupo, inscripción e instalación. Acordad la frecuencia de comprobación y el canal de comentarios. No pidas contraseñas, acceso a Play Console ni valoraciones públicas."
+    ],
+    [
+      "Gestiona varios intercambios",
+      "Controla cada socio por separado. TestSwap ofrece invitaciones y un diario en la web, además de un bot de Telegram con nueve idiomas de interfaz para encontrar socios, organizar el calendario y registrar comentarios. Solo necesitas Telegram para usar el bot, sin instalar otra app TestSwap. Si no puedes continuar, avisa pronto."
+    ],
+    [
+      "Evalúa el resultado",
+      "Revisa los errores corregidos y la calidad de los comentarios, no solo la cantidad de marcas. Verifica los requisitos oficiales de las pruebas cerradas en Play Console. Un intercambio ayuda a encontrar testers reales; ni TestSwap ni tu socio pueden garantizar la aprobación de Google."
+    ]
+  ]
+}

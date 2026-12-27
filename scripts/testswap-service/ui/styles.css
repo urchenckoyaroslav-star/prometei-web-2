@@ -518,3 +518,5 @@ footer a {color:#4b4d72}
 .testing-help-grid>section {padding:14px;border:1px solid var(--line);border-radius:12px}
 .testing-help-grid p:last-child {margin-bottom:0}
 .testing-help>a.btn {width:max-content;max-width:100%}
+
+.growth-guide-links{display:grid;gap:10px}.growth-guide-links a{display:block;text-decoration:underline;text-underline-offset:3px}.growth-guide-links a:focus-visible{outline:3px solid currentColor;outline-offset:3px}#guest-catalog{margin-bottom:24px}#guest-catalog .grid{margin:12px 0}#guest-catalog label{display:grid;gap:6px}#guest-catalog input{max-width:100%}

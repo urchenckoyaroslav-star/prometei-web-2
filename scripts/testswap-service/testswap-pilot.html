@@ -116,6 +116,14 @@
       </svg>
     </div>
     <div id="guest" __GUEST_HIDDEN__>
+      <section id="guest-catalog" class="panel testing-help" aria-labelledby="guest-catalog-title">
+        <h2 id="guest-catalog-title" data-growth-copy="title">Public testing catalog</h2>
+        <p data-growth-copy="intro">Browse listings that developers have chosen to show everyone. Sign in only to see full details and send a request.</p>
+        <label><span data-growth-copy="search">Find a public app</span><input id="guest-search" type="search" maxlength="70" autocomplete="off"></label>
+        <p id="guest-catalog-state" role="status"></p>
+        <div id="guest-catalog-list" class="grid"></div>
+        <a data-growth-copy="bot" href="https://t.me/Test_android_test_bot">Find partners in our Telegram bot</a>
+      </section>
       <div class="head"><h2>How it works</h2><span>One account. No email or password.</span></div>
       <ol class="steps">
         <li><b>01</b><h3>Choose your schedule</h3><p>See open tests that fit the number of days you can commit.</p></li>
@@ -146,6 +154,11 @@
           </section>
         </div>
         <a id="testing-help-start" class="btn primary" href="/auth/prometei?start=1&amp;lang=__SEO_lang__&amp;next=browse" data-testing-help="action">__HELP_action__</a>
+      </section>
+      <section class="panel testing-help">
+        <h2 data-growth-copy="guides">Practical Android testing guides</h2>
+        <div id="growth-guide-links" class="growth-guide-links"><!-- Growth guides --></div>
+        <p><a href="https://youtube.com/shorts/idlp2-UUVk8" data-growth-copy="video">Watch the TestSwap bot demonstration</a></p>
       </section>
     </div>
     <div id="market" hidden>
@@ -192,6 +205,10 @@
       <div class="pair"><label>Tester goal<input name="target" type="number" min="1" max="50" value="12" required></label><label>Testing duration (days)<input name="duration_days" type="number" min="1" max="20" value="14" required></label></div>
       <div class="pair"><label>Category<select name="category"><option value="games">Games</option><option value="tools">Tools</option><option value="communication">Communication</option><option value="education">Education</option><option value="other" selected>Other</option></select></label>
       <label>Language<select name="lang"><option value="en">English</option><option value="ru">Русский</option><option value="es">Español</option></select></label></div>
+      <div class="panel">
+        <label class="check"><input type="checkbox" name="catalog_public"><span data-growth-copy="consent">Show this app in the public guest catalog</span></label>
+        <small data-growth-copy="consentDetail">Anyone can see the app title, category, language, type of test, duration and tester count. No contact, description or testing links are shown to guests. You can turn this off any time.</small>
+      </div>
       <button id="publish-submit" class="primary">Publish</button>
     </form>
   </section>
