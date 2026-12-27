@@ -11,7 +11,7 @@ function selectApps(apps, filters, pending, categoryName) {
   const fits = a => (!lang || a.lang === lang) && (!kind || a.kind === kind)
     && (!category || a.category === category) && (!limit || daysOf(a) <= limit)
     && (!(open || limit) || (spots(a) && !pending.has(a.id)))
-    && (!query || keyOf([a.name, a.description, a.category, categoryName(a.category),
+    && (!query || keyOf([a.name, a.description, a.tasks, a.category, categoryName(a.category),
        a.display_name].join(' ')).includes(query));
   function rank(a) {
     if (!spots(a)) return -2;

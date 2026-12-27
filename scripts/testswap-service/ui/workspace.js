@@ -210,6 +210,8 @@ function editApp(app=null) {
       lang:app.lang,play:app.play_url,opt:app.opt_url || '',group:app.group_url || '',
       target:Math.min(50,app.target),duration_days:daysOf(app)};
     for(const [key,value] of Object.entries(data)) form.elements[key].value=value;
+    for(const k of taskFields)form.elements[k].value=app[k]||'';
+    form.elements.instant_volunteers.checked=app.instant_volunteers===true;
     form.elements.catalog_public.checked=app.catalog_public===true;
   } else form.elements.lang.value=lang;
   autoOpt=deriveTestingLink(form.elements.play.value);
@@ -222,7 +224,7 @@ el('cancel-edit').onclick=()=>showScreen('mine');
 form.onsubmit=action(el('publish-submit'),async()=>{
   const updating=!!editing;
   await api(updating?'/api/apps/'+encodeURIComponent(editing):'/api/apps',
-    updating?'PATCH':'POST',{...Object.fromEntries(new FormData(form)),catalog_public:form.elements.catalog_public.checked});
+    updating?'PATCH':'POST',{...Object.fromEntries(new FormData(form)),instant_volunteers:form.elements.instant_volunteers.checked,catalog_public:form.elements.catalog_public.checked});
   editing=null;
   form.reset();
   showScreen('mine');
@@ -242,19 +244,7 @@ function renderFocus() {
   if (incoming) button(root,'Reply to invitations',()=>openInbox('incoming')).append(' · '+incoming);
   const updates=unreadUpdates().length;
   if(updates) button(root,'Testing updates',()=>openInbox('history')).append(' · '+updates);
-  for (const t of liveTests) {
-    if (root.childElementCount>=3) break;
-    if (t.tester!==me.id) continue;
-    const {state,today:day}=testProgress(t);
-    if (state!=='waiting' && (!day || t.notes?.some(n=>Number(n.day)===day))) continue;
-    const label=t.joined_at?'Write today’s test note':'Confirm participation';
-    button(root,label,()=>{
-      showScreen('tests');
-      const row=el('test-'+t.id);
-      row?.scrollIntoView({block:'start'});
-      row?.querySelector('textarea')?.focus({preventScroll:true});
-    }).append(' · '+t.name);
-  }
+
 }
 const drafts=new Map();
 function addLeaveControl(row,t,state) {
@@ -307,6 +297,7 @@ function addSwapButton(row,room){
 function renderTests() {
   const root=el('tests');
   root.replaceChildren();
+  planToday(root);
   if (!liveTests.length) empty(root,'No accepted testing requests yet.','Open catalog →',()=>showScreen('browse'));
   const dates=new Intl.DateTimeFormat(lang,{day:'numeric',month:'short',year:'numeric'});
   const short=new Intl.DateTimeFormat(lang,{day:'numeric',month:'short'});
@@ -337,6 +328,7 @@ function renderTests() {
       cell.setAttribute('aria-label',cell.textContent+' · '+label);
     }
     if (own && state!=='cancelled') {
+      if(state==='active'||state==='waiting')appDetails(row,t);
       if (t.kind==='closed') add(row,'p',tr('1. Join the tester group if required. 2. Join the test via the opt-in link. 3. Install or update the app from Google Play.'));
       const links=group(row,'','details');
       links.open=state==='waiting';
@@ -358,6 +350,7 @@ function renderTests() {
         field.placeholder=tr('Describe what you actually tested (10–1500 characters)');
         field.setAttribute('aria-label',field.placeholder);
         field.maxLength=1500;
+        reportHints(journal,field);
         const key=()=>t.id+'/'+day.value;
         day.onchange=()=>{draftDay.set(t.id,Number(day.value));field.value=drafts.get(key())??notes.find(n=>Number(n.day)===Number(day.value))?.body??'';};
         day.onchange();
@@ -381,6 +374,7 @@ function safeTestLink(value,host){try{const u=new URL(value);return u.protocol==
 function testingLinks(parent,t,showGo=true,ownApp=false){
  const box=add(parent,'div','');box.className='swap-links';add(box,'h4',tr(ownApp?"Your testing links":"Your partner's testing links"));const steps=t.kind==='closed'?[[t.group_url,'groups.google.com','Open Google group'],[t.opt_url,'play.google.com','Become a tester'],[t.play_url,'play.google.com','Install / update app']]:[[t.play_url,'play.google.com','Install / update app']];const copies=[];
  for(let i=0;i<steps.length;i++){const [raw,host,label]=steps[i],url=safeTestLink(raw,host);if(!url){if(host==='groups.google.com'){const note=add(box,'div','');note.className='swap-step';const num=add(note,'span',String(i+1));num.className='swap-step-num';add(note,'small',tr('No group link supplied · skip if not required'))}continue}const link=add(box,'a','');link.className='swap-step';link.href=url;link.target='_blank';link.rel='noopener noreferrer';const num=add(link,'span',String(i+1));num.className='swap-step-num';add(link,'span',tr(label)+' ↗');copies.push((i+1)+'. '+tr(label)+': '+url)}
+ const help=add(box,'a',tr('How to install on a chosen device ↗'));help.href='/guides/ai-agents?lang='+lang+'#install';help.target='_blank';help.rel='noopener noreferrer';
  if(copies.length)button(box,'Copy testing links',async()=>{await copyText(copies.join('\n'),'Testing links copied.',box)}).className='swap-secondary';
  const note=add(box,'p',tr('App links are supplied by the developer. Check them before joining.'));note.className='swap-muted';if(showGo)button(box,'Open my tests',()=>showScreen('tests')).className='swap-primary';
 }

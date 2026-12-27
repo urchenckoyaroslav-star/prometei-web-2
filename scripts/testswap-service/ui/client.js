@@ -33,7 +33,7 @@ if (params.get('welcome')==='1') {
     sessionStorage.removeItem(returnKey);
     if (saved && saved.expires>Date.now()) {
       if (validAppId(saved.card)) invite=saved.card;
-      if ([7,14,20].includes(saved.days)) limit=saved.days;
+      if ([7,14,15,20].includes(saved.days)) limit=saved.days;
     }
   } catch { /* Storage may be disabled. Sign-in still works. */ }
 }
@@ -88,6 +88,7 @@ function renderBadge() {
 function translateUI() {
   translatePage();
   translateGrowth();
+  syncFast();
   for(const node of document.querySelectorAll('[data-testing-help]'))node.textContent=publicTestingHelp[lang][node.dataset.testingHelp];
   el('testing-help-start').href='/auth/prometei?start=1&lang='+lang+'&next=browse';
   document.title=publicHero[lang].title;
@@ -111,7 +112,7 @@ function adaptHeadings() {
   const invitation=Boolean(invite&&!me);
   el('hero-badge').textContent=banner.badge;
   el('headline').textContent=invitation?tr('You’re invited to test'):banner.headline;
-  el('lead').textContent=invitation?tr('Sign in to see the app and decide whether to test it.'):banner.lead;
+  el('lead').textContent=invitation?tr('Sign in to see the app and decide whether to test it.'):localText('Swap tests or volunteer without an app.','Обменяйтесь тестами или помогите без своего приложения.','Intercambia pruebas o participa sin tener una app.');
   el('hero-requirement').hidden=invitation;
   el('hero-question').textContent=banner.requirement;
   el('hero-rule').textContent=banner.rule;
@@ -130,7 +131,7 @@ function renderView() {
   if (!me) return;
   renderBadge();
   switch(currentView) {
-    case 'browse':renderFocus();renderCatalog();break;
+    case 'browse':el('today-overview').replaceChildren();planToday(el('today-overview'));renderFocus();renderCatalog();break;
     case 'mine':renderMine();break;
     case 'editor':
       el('editor-title').textContent=tr(editing?'Edit app':'Add app');
@@ -191,7 +192,7 @@ function showSignIn() {
   cachedApps=[];myApps=[];liveTests=[];liveRequests=[];
   pendingOffer=null;pendingResponse=false;editing=null;
   drafts.clear();matches.clear();
-  for (const id of ['tests','requests','my-apps','archived','own-preview','apps','focus-list','session-id','details','inbox-updates']) el(id).replaceChildren();
+  for (const id of ['tests','requests','my-apps','archived','own-preview','apps','today-overview','focus-list','session-id','details','inbox-updates']) el(id).replaceChildren();
   form.reset();
   el('contact').reset();
   el('session-panel').open=false;

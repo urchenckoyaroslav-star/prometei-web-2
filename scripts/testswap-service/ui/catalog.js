@@ -51,7 +51,8 @@ function meter(box,a) {
 function card(root,a,own=false) {
   const row=group(root,'card','article');
   identity(row,a);
-  add(row,'p',a.description).className='desc';
+  if(a.instant_volunteers)add(row,'strong',instantLabel()).className='instant';
+  add(row,'p',a.tasks||a.description).className='desc';
   meter(row,a);
   const actions=group(row,'cardfoot');
   const busy=matches.has(a.id);
@@ -100,10 +101,19 @@ async function sendOffer(app,ownId) {
   }
   const payload={target_app:app.id};
   if (ownId) payload.own_app=ownId;
-  await api('/api/requests','POST',payload);
+  if(!ownId&&app.instant_volunteers){
+    if(!confirm(tr('Join immediately and share your PROMETEI contact with the developer?')))return;
+    payload.instant=true;
+  }
+  const result=await api('/api/requests','POST',payload);
   pendingOffer=null;
   closeModal();
   await refresh();
+  if(result.status==='accepted'){
+    const t=liveTests.find(t=>t.request_id===result.id&&t.tester===me.id);
+    if(t)openTest(t.id);else showScreen('tests');
+    return;
+  }
   openInbox('outgoing');
   status('Request sent.');
 }
@@ -143,7 +153,7 @@ function partnerActions(box,app) {
     )).className='swap-muted';
     button(box,'Add app',()=>editApp());
   }
-  button(box,'Volunteer to test',()=>sendOffer(app,null)).className=mine.length?'':'primary';
+  button(box,app.instant_volunteers?'Start as a volunteer':'Volunteer to test',()=>sendOffer(app,null)).className=mine.length?'':'primary';
 }
 function openApp(app,own,selected) {
   el('detail-status').textContent='';
@@ -151,6 +161,7 @@ function openApp(app,own,selected) {
   box.replaceChildren();
   identity(box,app).id='detail-name';
   add(box,'p',app.description);
+  appDetails(box,app);
   meter(box,app);
   if (own && app.active) {
     button(box,'Copy invite link',()=>copyInvite(app,box)).className='primary';
@@ -166,6 +177,14 @@ function openApp(app,own,selected) {
     const contact=group(box,'','details');
     add(contact,'summary',tr('PROMETEI contact'));
     contactBlock(contact,me.prometei_contact,'Messaging address in PROMETEI',true);
+    const toggleLabel=app.catalog_public?localText('Hide from guests','Скрыть от гостей','Ocultar a visitantes'):growthText('consent');
+    button(box,toggleLabel,async()=>{
+      if(!confirm(app.catalog_public?toggleLabel+'?':growthText('consentDetail')+'\n\n'+toggleLabel+'?'))return;
+      await api('/api/apps/'+app.id+'/visibility','PATCH',{catalog_public:!app.catalog_public});
+      closeModal();
+      await refresh();
+      status('App updated.');
+    });
     const controls=group(box,'actions');
     button(controls,'Edit',()=>editApp(app));
     button(controls,'Archive',async()=>{
@@ -179,6 +198,9 @@ function openApp(app,own,selected) {
     partnerActions(box,app);
     if (selected && box.querySelector('select')) box.querySelector('select').value=selected;
   }
+  const cardURL=new URL(location.href);
+  cardURL.searchParams.set('app',app.id);
+  history.replaceState(null,'',cardURL);
   modal.showModal();
   modal.scrollTop=0;
 }
@@ -211,6 +233,7 @@ function renderCatalog() {
   root.replaceChildren();
   preview.replaceChildren();
   const list=selectApps(cachedApps,f,matches,tr);
+  el('quick-match').disabled=!list.some(a=>spots(a)&&!matches.has(a.id));
   el('reset').hidden=!filtered || !list.length;
   const mine=selectApps(activeMine(),f,new Map(),tr);
   el('catalog-count').textContent=tr('Partner apps')+' · '+list.length;

@@ -19,6 +19,7 @@
 <script type="application/ld+json" nonce="__PILOT_NONCE__">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://prometei-id-pilot.onrender.com/pilot#website","name":"12 Testers for Android Apps by PROMETEI","alternateName":"TestSwap by PROMETEI","url":"https://prometei-id-pilot.onrender.com/pilot","inLanguage":["en","ru","es"]},{"@type":"WebApplication","@id":"https://prometei-id-pilot.onrender.com/pilot#app","name":"12 Testers for Android Apps by PROMETEI","alternateName":"TestSwap by PROMETEI","url":"https://prometei-id-pilot.onrender.com/pilot","description":"Free Android app testing exchange for Google Play closed tests and public releases. Volunteer, invite a partner, and record day-by-day feedback.","applicationCategory":"DeveloperApplication","operatingSystem":"Web","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@id":"https://prometei-id-pilot.onrender.com/pilot#website"}}]}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%235b40eb' width='40' height='40' rx='12'/%3E%3Cpath fill='white' d='M6 18l5-7h12V6l11 12z'/%3E%3Cpath fill='%239af4ce' d='M34 22l-5 7H17v5L6 22z'/%3E%3C/svg%3E">
 <style>/* styles */</style>
+<link rel="alternate" type="text/markdown" href="/agents.md?lang=__SEO_lang__" title="TestSwap AI agent guide">
 </head>
 <body data-guest="__GUEST__">
 <a class="skip" href="#main">Skip to content</a>
@@ -64,18 +65,22 @@
           <button data-days="0" aria-pressed="true">Any length</button>
           <button data-days="7" aria-pressed="false">7 days</button>
           <button data-days="14" aria-pressed="false">14 days</button>
+          <button data-days="15" aria-pressed="false">15 days</button>
           <button data-days="20" aria-pressed="false">20 days</button>
         </div>
         <p id="forecast" role="status"></p>
         <div class="actions" id="guest-actions" __GUEST_HIDDEN__>
-          <a id="enter" class="btn primary" href="/auth/prometei?start=1">Sign in with PROMETEI</a>
+          <!-- Optional Google -->
+          <a id="jump" class="btn primary" href="#guest-catalog">Browse tests ↓</a>
+          <a id="enter" class="btn" href="/auth/prometei?start=1">Sign in with PROMETEI</a>
+          <a data-agent href="/guides/ai-agents?lang=__SEO_lang__">__SEO_agents__ ↗</a>
           <a id="install" class="btn white" href="https://play.google.com/store/apps/details?id=com.meshnetwork.app" target="_blank" rel="noopener noreferrer">Install PROMETEI</a>
         </div>
         <p id="signin-hint" __GUEST_HIDDEN__>New here? Your first sign-in creates your TestSwap account.</p>
         <p id="loading" role="status" __MEMBER_HIDDEN__>Checking your session…</p>
         <button id="retry" hidden>Try again</button>
       </div>
-      <!-- Paired phones are inline artwork. No font, image server or animation library. -->
+      <!-- Inline paired phones -->
       <svg class="duo" viewBox="0 0 450 260" fill="none" aria-hidden="true">
         <defs>
           <linearGradient id="violet" x2=".8" y2="1"><stop stop-color="#987bff"/><stop offset="1" stop-color="#5633ef"/></linearGradient>
@@ -162,9 +167,9 @@
       </section>
     </div>
     <div id="market" hidden>
-      <div id="focus-list"></div>
+      <div id="today-overview"></div><div id="focus-list"></div>
       <div class="head">
-        <h2 id="catalog-heading">App catalog</h2>
+        <h2 id="catalog-heading">App catalog</h2><button type="button" id="quick-match">Find a match</button>
         <button class="primary new" type="button"><span aria-hidden="true">＋</span> Add app</button>
       </div>
       <p id="catalog-guide" class="swap-muted">To find testers, add your app and share its card. To swap tests, open a partner’s app and offer yours in return. You can also volunteer without an app.</p>
@@ -200,6 +205,9 @@
       <div class="pair"><label>App name<input name="name" required minlength="2" maxlength="70"></label>
       <label>Release type<select name="kind" id="kind"><option value="closed">Closed testing</option><option value="prod">Production</option></select></label></div>
       <label>Description<textarea name="description" required minlength="10" maxlength="700"></textarea><small>Tell testers what to try and what feedback would help you.</small></label>
+      <label><span>What to test</span><textarea name="tasks" maxlength="500"></textarea></label>
+      <div class="report-hints" id="task-presets"><button type="button">First launch</button><button type="button">Saved progress</button><button type="button">Notifications</button></div>
+      <div class="pair"><label><span>Feedback wanted</span><textarea name="feedback" maxlength="500"></textarea></label><label><span>Known issues</span><textarea name="issues" maxlength="500"></textarea></label></div>
       <label id="testing-url">Closed testing opt-in link<input name="opt" type="url" maxlength="1000"><small>Check this link in Google Play Console before publishing.</small></label>
       <label id="group-url">Google Groups link (optional)<input name="group" type="url" maxlength="1000" placeholder="https://groups.google.com/g/…"></label>
       <div class="pair"><label>Tester goal<input name="target" type="number" min="1" max="50" value="12" required></label><label>Testing duration (days)<input name="duration_days" type="number" min="1" max="20" value="14" required></label></div>
@@ -209,6 +217,8 @@
         <label class="check"><input type="checkbox" name="catalog_public"><span data-growth-copy="consent">Show this app in the public guest catalog</span></label>
         <small data-growth-copy="consentDetail">Anyone can see the app title, category, language, type of test, duration and tester count. No contact, description or testing links are shown to guests. You can turn this off any time.</small>
       </div>
+      <div><label class="check"><input type="checkbox" name="instant_volunteers">Accept volunteers automatically</label>
+      <small>Volunteers can access your test links and contact immediately. Swaps still require approval.</small></div>
       <button id="publish-submit" class="primary">Publish</button>
     </form>
   </section>
@@ -240,6 +250,7 @@
   <button class="square" id="close" aria-label="Close" autofocus>×</button>
   <div id="details"></div><div id="detail-status" role="status"></div>
 </dialog>
+<div class="wrap agent-foot"><a href="#support">Support TestSwap</a> · <a data-agent href="/guides/ai-agents?lang=__SEO_lang__">__SEO_agents__ ↗</a> · <a href="/llms.txt">llms.txt</a></div>
 <section id="support" class="wrap" aria-labelledby="appeal-title" tabindex="-1">
   <div class="appeal">
     <div class="byline"><svg viewBox="0 0 44 44" aria-hidden="true">

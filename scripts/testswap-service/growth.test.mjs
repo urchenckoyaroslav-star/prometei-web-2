@@ -9,7 +9,7 @@ const origin='https://android-app-testers.is-pro.dev';
 const testCard={id:'cb39852f-380c-4111-bffb-3cf024db3e98',name:'Public test app',kind:'closed',category:'games',lang:'en',target:20,duration_days:14,assigned_count:3};
 test('nine editorial guides expose clean canonical, reciprocal hreflang, visible human content and official links',()=>{
  const sitemap=pilotSitemapFor(origin), titles=new Set();
- assert.equal((sitemap.match(/<loc>/g)||[]).length,12);
+ assert.equal((sitemap.match(/<loc>/g)||[]).length,15);
  for(const topic of growthSlugs)for(const lang of ['en','ru','es']){
   const url=growthGuideURL(origin,topic,lang), page=renderGrowthGuide(topic,lang,origin);
   assert.ok(sitemap.includes('<loc>'+url+'</loc>'));
@@ -64,6 +64,6 @@ test('public entry points work via real HTTP routing with isolated fixture and n
   assert.equal((await fetch(base+'/guides/not-real')).status,404);
   const home=await (await fetch(base+'/pilot?lang=ru')).text();for(const topic of growthSlugs)assert.ok(home.includes('/guides/'+topic+'?lang=ru'));
   assert.ok(home.includes('id="guest-catalog"'));assert.ok(home.includes('name="catalog_public"'));
-  assert.equal((await (await fetch(base+'/sitemap.xml')).text()).match(/<loc>/g).length,12);
+  assert.equal((await (await fetch(base+'/sitemap.xml')).text()).match(/<loc>/g).length,15);
  }finally{srv.close();}
 });

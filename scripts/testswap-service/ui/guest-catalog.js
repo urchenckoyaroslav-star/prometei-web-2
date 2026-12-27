@@ -18,6 +18,9 @@ function renderGuestCatalog(){
  const search=el('guest-search').value.trim().toLocaleLowerCase();
  const rows=guestRows.filter(a=>a.name.toLocaleLowerCase().includes(search)&&(!limit||Number(a.duration_days)<=limit));
  el('guest-catalog-state').textContent=rows.length?growthText('count')+' · '+rows.length:growthText('empty');
+ if(!rows.length&&(search||limit)){
+  button(box,'Reset filters',()=>{el('guest-search').value='';limit=0;updatePlan();renderGuestCatalog()});
+ }
  for(const a of rows){
   const card=group(box,'card','article');identity(card,a);meter(card,a);
   const footer=group(card,'cardfoot');
