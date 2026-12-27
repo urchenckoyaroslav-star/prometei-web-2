@@ -141,7 +141,7 @@ function bindSupportCopy(method, message) {
     try {
       await navigator.clipboard.writeText(code.textContent.trim());
       if (attempt!==activeSupportCopy) return;
-      feedback.textContent='✓ '+tr(message);
+      feedback.textContent='✓ '+(method==='donation'?tr(message).replace(/\.$/,'')+' · '+walletTitle():tr(message));
     } catch {
       if (attempt!==activeSupportCopy) return;
       const range=document.createRange();

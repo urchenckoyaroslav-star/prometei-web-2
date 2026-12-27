@@ -1,0 +1,42 @@
+[
+  {
+    "symbol": "₮",
+    "asset": "USDT",
+    "network": "TRON (TRC20)",
+    "address": "TMGRFJKH851fjYZB6RmJSXKhsnDBq5gkGr",
+    "color": "#45E8A5",
+    "qr": "iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABPUlEQVR42u3a204DMQxF0fP/P21UJbZPPBOVR5D2gCpIV19GNr4Mit9cQqFQqL+ptK460+fbT1Gn2rfu8/YyslPUU2mB/UuEn6KuSutgvYn6pjL88h6jbmq/2g+65jYq//6Pr0vtQFn5XJ8J6d6boLyK5oFUWYwaaidsNRuybk2op6rUzZKgHZKasYrKKlqdRqji0KIS5VWhWrOw5lZxdh0oS9BsaKNvZw+eKJ37ib6ZVhCkM2tRxxTQbcdO2phbDJR3acrAq2gcbQlqvGQI7ioRMwpRNjV1958DeW01UENlEU1TW9g5NaHOrY8NBsceG/U+lfcIoE5k1FC133nZKgbqqY6GTf1cRK+7R1Ttp1UFtC7UXfkztzxA3VU/C8kioUC9KFu9jicjQj2Vega3vI14rR0o/vMGhUL9Q/UDB8SUBKT19joAAAAASUVORK5CYII="
+  },
+  {
+    "symbol": "₮",
+    "asset": "USDT",
+    "network": "BSC (BEP20)",
+    "address": "0x5a289561bf0bbd6b6748d8dcda2e37ef8d6d120a",
+    "color": "#FFD54F",
+    "qr": "iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABeUlEQVR42u2ZO27AMAxDyaL3vzI7iLb8SdqOLcAMSWBweqBkyqbwi+cDUUUVVVR/TfUJAKx/gRBAAQQ0V8Pr4AUNagIIqhbmanidKpIAKAISaMfVanhd/uqHACBWZaZ//agSJBHacIXX6S/Todz0qWU1vE5eHO6iKIi1SzL+euY1fVQNv8y1VmR4NaGBCV2K9WFDC6+zf7kE69fBVUYXXoe/nOlFaDb7GfXjr8f8xRqAilvVYmew8Lp4yZzE2iRntAivux7Hu4Etbguv21/sls8xDalLMryOfj+/M05402R43ao+jag6rAFSEJnznLd69HGXtv7lnTK8TlUdFFImJfcvpX+9qEhRc3Akx6iUPPE0Pzrcax0ll5Oe8Dr3R+yBnk4X9Q2vvd+PmyBfCTlPlNvir4f90TdBHfZFOLLGX2/5fpShkwTbeOF1z9vLo20AD69veLWplpE7vC5efWI/IiuV+6FXXtzD2AgTyPn9t/krk05UUUX1j1RfEqi8XQwevD8AAAAASUVORK5CYII="
+  },
+  {
+    "symbol": "₿",
+    "asset": "BTC",
+    "network": "Bitcoin (BTC)",
+    "address": "12ymxwXH555Rmj2WEpMu9z4wFWXXpTPGqV",
+    "color": "#FFA64D",
+    "qr": "iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABf0lEQVR42u2ZwW7DMAxDyWH//8tvB8lO7LrpjhvAtAgSg6cHiaYVo19cX4oqqqii+muqb0lyPWPRr8iM1fDaed0wyQgj31bDa+fVrGSBZMk3guH1TgXy2ozxr3N9dZUhppuF1wMv+o4p28eM1fB64eVRX/0r/3Lq6+Uy+5uxkEX68W3+4qolS1jCbttP/jr0YxuWx85Yu+SsvvDa+tGV76miGmsj8IfX63mIYfgT1Y1YeK0qhGyBOqhiEBqZIrzWfnQ1Yx0gNYtMqa+HPOE+Z3cEq22yBOG18PJkU+V02wTi9wcVZVnNzpblxc7Ca1FV0CrLlyWoMnPy/UM/9k1zmlN+Fv86qCxAY2joerTGMTK8NhXyHFK0o3msh9ee77n9qwuZyFJf5/NQo+EaV/iatYbXOp+Yed49YB09mfnEkdf8PoR6uNp2lvnXRxX0QRIhku8fVB1SK0fUITL5/tiP7NgaWkfX8Fp5Xd+HhHuEj3F9kAyv4zwnzhRVVFH9K9UPS2a3WKVTIzQAAAAASUVORK5CYII="
+  },
+  {
+    "symbol": "Ξ",
+    "asset": "ETH",
+    "network": "Ethereum (ERC20)",
+    "address": "0x5a289561bf0bbd6b6748d8dcda2e37ef8d6d120a",
+    "color": "#A7A0FF",
+    "qr": "iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABeUlEQVR42u2ZO27AMAxDyaL3vzI7iLb8SdqOLcAMSWBweqBkyqbwi+cDUUUVVVR/TfUJAKx/gRBAAQQ0V8Pr4AUNagIIqhbmanidKpIAKAISaMfVanhd/uqHACBWZaZ//agSJBHacIXX6S/Todz0qWU1vE5eHO6iKIi1SzL+euY1fVQNv8y1VmR4NaGBCV2K9WFDC6+zf7kE69fBVUYXXoe/nOlFaDb7GfXjr8f8xRqAilvVYmew8Lp4yZzE2iRntAivux7Hu4Etbguv21/sls8xDalLMryOfj+/M05402R43ao+jag6rAFSEJnznLd69HGXtv7lnTK8TlUdFFImJfcvpX+9qEhRc3Akx6iUPPE0Pzrcax0ll5Oe8Dr3R+yBnk4X9Q2vvd+PmyBfCTlPlNvir4f90TdBHfZFOLLGX2/5fpShkwTbeOF1z9vLo20AD69veLWplpE7vC5efWI/IiuV+6FXXtzD2AgTyPn9t/krk05UUUX1j1RfEqi8XQwevD8AAAAASUVORK5CYII="
+  },
+  {
+    "symbol": "Ð",
+    "asset": "DOGE",
+    "network": "Dogecoin",
+    "address": "DPZ9cCUVV97RC9rPp5HSdzEu3tJ7wfLY5P",
+    "color": "#FFE28A",
+    "qr": "iVBORw0KGgoAAAANSUhEUgAAASgAAAEoAQAAAADDfFG0AAABfklEQVR42u2ZsY7DMAxDyeL+/5fZQZItO056YwswWZyA04OoUAqFf1wvWGWVVVZ9m+oPABhnAYQoUFR/a14rLyioUSLFOI635nXhBQICBKpKLCtM9uOzigAFyiQ+q0gQggCtwMxr82PQERWdi/2tefVLUmHRdk+BeQ0Lam1e0e+X4nJ97SrmDeUXcmYJmtdVJSgiKsgWx5BpzLwO+SsaPVqBNaua12Ueyq8iIWRRgZL9eONHcab5GoWyo5nXwY8xDaGqi5EuypLmteQJYltQIIciit5PnHhpPjGTfs9n5rWqBBCsRY4kgCQB54ljv2f2fLVQr6gu19chT2SAqOVXGZR1Mq91foy+XoEi+jxaaDWvdX4sXONTme2e9D76YT9BqMwZtnR9Pe6/NDZfwtiAef91zffjT1BsWMdE6fnxdj9RVkw7xmandofmtfGakat1slrtmNcNrwwUPVy4vo6qaPpaJnDR8+NNfXG4sP6kxZEJzLyO+ctOs8oqq35I9QYMib1F7sfj+QAAAABJRU5ErkJggg=="
+  }
+]
