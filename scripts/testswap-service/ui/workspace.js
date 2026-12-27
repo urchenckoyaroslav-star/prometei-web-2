@@ -210,6 +210,7 @@ function editApp(app=null) {
       lang:app.lang,play:app.play_url,opt:app.opt_url || '',group:app.group_url || '',
       target:Math.min(50,app.target),duration_days:daysOf(app)};
     for(const [key,value] of Object.entries(data)) form.elements[key].value=value;
+    form.elements.catalog_public.checked=app.catalog_public===true;
   } else form.elements.lang.value=lang;
   autoOpt=deriveTestingLink(form.elements.play.value);
   updateReleaseType();
@@ -221,7 +222,7 @@ el('cancel-edit').onclick=()=>showScreen('mine');
 form.onsubmit=action(el('publish-submit'),async()=>{
   const updating=!!editing;
   await api(updating?'/api/apps/'+encodeURIComponent(editing):'/api/apps',
-    updating?'PATCH':'POST',Object.fromEntries(new FormData(form)));
+    updating?'PATCH':'POST',{...Object.fromEntries(new FormData(form)),catalog_public:form.elements.catalog_public.checked});
   editing=null;
   form.reset();
   showScreen('mine');

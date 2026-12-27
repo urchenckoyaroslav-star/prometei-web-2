@@ -1,0 +1,74 @@
+{
+  "12-testers-14-days": [
+    "12 testers for 14 days: a practical Google Play closed testing guide",
+    "Recruit a real group, prepare the opt-in links, and track the full 14-day period before applying for production access.",
+    [
+      "Who needs this test?",
+      "For personal developer accounts created after November 13, 2023, Google Play requires at least 12 testers opted in continuously for at least 14 days before requesting production access. Check your own account and test status in Play Console. The TestSwap diary does not verify Play eligibility."
+    ],
+    [
+      "Before you recruit",
+      "Create a closed-testing release, configure the tester group or email list, and check that your invitees can opt in. Give each volunteer the Google Group if required, the web opt-in URL and the Google Play listing. Ask them to use the same Google account for all three steps."
+    ],
+    [
+      "Recruit a buffer and agree on tasks",
+      "Aim for 15–20 real volunteers if practical: someone may drop out. Explain what to try, which Android versions you support, and how to report unexpected behavior. Agree on a feasible test period. Never make a public review, advertisement click or purchase a condition."
+    ],
+    [
+      "During the 14 days",
+      "Ask participants to remain opted in, use the app across several sessions, and document concrete findings. A participant who leaves and rejoins may need a new uninterrupted 14-day period. Confirm eligibility in Play Console, fix issues and retest; a diary check-in is not proof of opt-in."
+    ],
+    [
+      "After the test",
+      "Apply for production only when Play Console indicates you meet the conditions. Describe real test activity and changes honestly. Google reviews applications separately; completing a test does not guarantee approval."
+    ]
+  ],
+  "free-android-app-testing": [
+    "Free Android app testing: find meaningful feedback without a paid service",
+    "A practical method for independent developers and volunteer testers: define a test plan, match devices and share actionable reports.",
+    [
+      "Start with a test plan",
+      "Choose three specific checks rather than asking for an installation alone. For a game, test the first level, sound settings and restoring progress. For a utility, check setup, its main task and whether state survives a restart. Explain the expected result and approximate time each check takes."
+    ],
+    [
+      "Find people with suitable devices",
+      "TestSwap is a free community for developers and volunteers. Browse available apps, submit a listing, or offer to test another project. A person without an app can volunteer. Make the request clear: language, duration, supported Android versions, and type of feedback needed."
+    ],
+    [
+      "Write a useful bug report",
+      "Record the app version, device model and Android version. Describe the steps, expected behavior and what actually happened. Add a screenshot only when useful and safe; remove personal data, credentials and payment details. Distinguish bugs from feature suggestions."
+    ],
+    [
+      "Keep cost and evidence separate",
+      "The exchange is voluntary and does not require payments, purchases, ad clicks or public ratings. A useful test is more than an install screenshot. Consult the official Google Play rules separately, because access to production is evaluated in Play Console, not inferred from TestSwap check-ins."
+    ],
+    [
+      "Turn findings into a release decision",
+      "Group repeated issues, address the highest-impact ones and ask participants to verify the next build. Thank volunteers and tell them what changed. Keep an honest record of feedback even when a test discovers no new problems."
+    ]
+  ],
+  "test-for-test-google-play": [
+    "Test for test on Google Play: an ethical Android testing exchange",
+    "Find a partner, arrange reciprocal testing and keep useful records without payments, spam or fake engagement.",
+    [
+      "What a reciprocal test means",
+      "Two developers can volunteer to test each other’s Android apps. TestSwap also allows help without a swap if a tester has no project. Choose partners by app type, language, available time and device compatibility rather than sending indiscriminate requests."
+    ],
+    [
+      "Make an offer someone can accept",
+      "Introduce your project in two sentences: what it does and what needs checking. State the proposed duration, two or three main tasks and your device. Example: “I can test onboarding and saving progress on Android 13. Would you test my game’s first level and settings in return?”"
+    ],
+    [
+      "Set expectations before sharing links",
+      "Wait for agreement before sharing access details. Use the same Google account for any required group, opt-in page and store install. Agree on check-in frequency and feedback channel. Do not ask for passwords, access to Play Console or a public rating."
+    ],
+    [
+      "Manage several exchanges",
+      "Track each partner separately. TestSwap has invitation and diary workflows in the browser and a Telegram bot with nine interface languages for finding partners, managing calendar check-ins and recording feedback. The bot requires only Telegram, not a separate TestSwap app. If you cannot continue, tell your partner promptly."
+    ],
+    [
+      "Measure the outcome",
+      "Review the bugs fixed and the usefulness of the feedback, not only the number of marks. Confirm closed-testing eligibility in Play Console. An exchange is a way to find real testers; neither TestSwap nor a partner guarantees Google approval."
+    ]
+  ]
+}

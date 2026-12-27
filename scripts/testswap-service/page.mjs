@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {testingHelp} from './testing-guide.mjs';
+import {growthGuideLinks,growthSitemapEntries,growthGuideTitles} from './growth-guides.mjs';
 
 const legacyOrigin = 'https://prometei-id-pilot.onrender.com';
 const customOrigin = 'https://android-app-testers.is-pro.dev';
@@ -43,8 +44,8 @@ function seoFor(siteOrigin){
   const urls=Object.fromEntries(languages.map(lang=>[lang,lang==='en'?root:root+'?lang='+lang]));
   const alternatives=[...languages,'x-default'].map(lang=>'<link rel="alternate" hreflang="'+lang+'" href="'+escape(urls[lang]||root)+'">').join('\n');
   const languageLinks=languages.map(lang=>'<a href="'+escape(urls[lang])+'" hreflang="'+lang+'" lang="'+lang+'">'+languageNames[lang]+'</a>').join(' ');
-  const sitemap='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+languages.map(lang=>'<url><loc>'+escape(urls[lang])+'</loc><lastmod>2026-12-16</lastmod></url>').join('')+'</urlset>';
-  return {urls,alternatives,languageLinks,sitemap};
+  const sitemap='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+languages.map(lang=>'<url><loc>'+escape(urls[lang])+'</loc><lastmod>2026-12-16</lastmod></url>') .join('')+growthSitemapEntries(siteOrigin)+'</urlset>';
+  return {urls,alternatives,languageLinks,sitemap,siteOrigin};
 }
 const seo = new Map([legacyOrigin,customOrigin].map(siteOrigin=>[siteOrigin,seoFor(siteOrigin)]));
 export const pilotSitemapFor = siteOrigin => (seo.get(siteOrigin)??seo.get(legacyOrigin)).sitemap;
@@ -53,18 +54,19 @@ export const pilotSitemap = pilotSitemapFor(legacyOrigin);
 // Assemble once at startup. The route adds its unique nonce to each response.
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const clientHelp = 'const publicTestingHelp = ' + JSON.stringify(testingHelp).replaceAll('<', '\\u003c') + ';\n';
-const client = clientHelp + 'const publicHero = ' + JSON.stringify(hero).replaceAll('<', '\\u003c') + ';\n' +
-  ['i18n','matching','workspace','catalog','client','chat'].map(name => read('./ui/' + name + '.js')).join('\n');
+const client = 'const publicGuideTitles = ' + JSON.stringify(growthGuideTitles).replaceAll('<', '\\u003c') + ';\n' + clientHelp + 'const publicHero = ' + JSON.stringify(hero).replaceAll('<', '\\u003c') + ';\n' +
+  ['i18n','matching','workspace','catalog','guest-catalog','client','chat'].map(name => read('./ui/' + name + '.js')).join('\n');
 export const controlPalette = read('./ui/controls.css');
 const template = read('./testswap-pilot.html').replace('/* styles */', () =>
   '@layer testswap-base {\n' + read('./ui/styles.css') + '\n}\n' + controlPalette);
-function buildPages({urls,alternatives,languageLinks}){return new Map(languages.map(lang => {
+function buildPages({urls,alternatives,languageLinks,siteOrigin}){return new Map(languages.map(lang => {
   const fields = {...hero[lang], lang, url:urls[lang]};
   return [lang, template
     .replace(/__SEO_([a-z]+)__/g, (_, name) => escape(fields[name]))
     .replace(/__HELP_([A-Za-z]+)__/g, (_, name) => escape(testingHelp[lang][name]))
     .replace('<!-- SEO alternatives -->', () => alternatives)
     .replace('<!-- Language links -->', () => languageLinks)
+    .replace('<!-- Growth guides -->',()=>growthGuideLinks(siteOrigin,lang))
     .replace('/* client */', () => client)];
 }));}
 const pages=new Map([...seo.entries()].map(([siteOrigin,fields])=>[siteOrigin,buildPages(fields)]));

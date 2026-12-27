@@ -239,6 +239,7 @@ function updatePlan() {
 function updateResults() {
   visible=12;
   if (me) renderCatalog();
+  else renderGuestCatalog();
 }
 function resetFilters() {
   for (const id of filterIds) el(id).value='';

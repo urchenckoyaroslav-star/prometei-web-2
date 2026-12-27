@@ -87,6 +87,7 @@ function renderBadge() {
 
 function translateUI() {
   translatePage();
+  translateGrowth();
   for(const node of document.querySelectorAll('[data-testing-help]'))node.textContent=publicTestingHelp[lang][node.dataset.testingHelp];
   el('testing-help-start').href='/auth/prometei?start=1&lang='+lang+'&next=browse';
   document.title=publicHero[lang].title;
@@ -197,6 +198,7 @@ function showSignIn() {
   for(const key of Object.keys(views)) el(views[key]).hidden=key!=='browse';
   if (document.body.className.includes('member')) resetFilters();
   memberMode(false);
+  loadGuestCatalog();
   if(location.hash==='#support') el('support').scrollIntoView();
   status('');
 }
@@ -256,6 +258,7 @@ async function start() {
     if(!await refresh(false))return;
     loadLocalActivity();
     memberMode(true);
+    clearGuestCatalog();
     renderProfile(true);
     const requested=params.get('screen');
     inboxMode=incomingCount()?'incoming':liveRequests.some(r=>r.status==='pending')?'outgoing':
