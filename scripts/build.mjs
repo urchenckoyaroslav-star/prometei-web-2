@@ -436,7 +436,7 @@ buildMeetLab();
 generate(output,base);
 applyGlobalQualityStyles(output);
 import {generate,routes as telegramRoutes} from './telegram/build.mjs';
-const urls=[...new Set([...telegramRoutes,...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...testswapUrls,meetLabRoute,...Object.values(tanksRoutes),'tanks-titan-arena/privacy/','advertise/','services/','site-map/'])];
+const urls=[...new Set([...telegramRoutes,...locales.flatMap(l=>(renderEditorial?['fm-charts']:['fm-charts','fm-history']).map(page=>urlFor(l,page).slice(1))),'',...localized.map(x=>x+'/'),...docs.map(x=>x.slice(0,-5)),'fm',...localized.map(x=>x+'/fm'),...guideUrls,...originalUrls,...cryptoUrls,...lunarUrls,...weeklyNewsUrls,...testswapUrls,meetLabRoute,'web-lab/',...Object.values(tanksRoutes),'tanks-titan-arena/privacy/','advertise/','services/','site-map/'])];
 const xml=['<?xml version="1.0" encoding="UTF-8"?>','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'];
 for(const item of urls){
  xml.push('  <url><loc>'+base+item+'</loc>');
@@ -553,7 +553,7 @@ const featuredPaths = [
   'ru/guides/wifi-router-without-uplink-test/',
   'uk/guides/bluetooth-messaging-without-internet/',
   'uk/guides/wifi-router-without-uplink-test/',
-  'fm-charts',...originalUrls,...testswapUrls,meetLabRoute
+  'fm-charts',...originalUrls,...testswapUrls,meetLabRoute,'web-lab/'
 ];
 if (featuredPaths.some(page => !urls.includes(page))) throw new Error('Missing featured sitemap route');
 const featuredSitemap = [
@@ -573,6 +573,7 @@ const agentSections=[
  ['PROMETEI 169 · Meet Lab (RU)',meetLabRoute,'Original engineering report on ML-KEM-768, Bluetooth and mixed routing, including 72 delivery attempts.'],
  ['PROMETEI Messenger','','Official Android app and supported communication modes.'],
  ['How communication works','how-it-works','Technical explanation and limitations.'],
+ ['PROMETEI Web LAB','web-lab/','Experimental desktop companion, browser extension downloads and demo with fictional chats.'],
  ['Connection science guides','guides/','Technical guides and experiments in seven languages.'],
  ['Original editorial guides','original/','PROMETEI radar, connection modes and messenger comparison.'],
  ['Developer portfolio','portfolio','Original development case studies, including the free TestSwap Android testing website and Telegram bot.'],
@@ -647,6 +648,19 @@ console.log('Built',urls.length,'crawlable URLs for',base,'in',output);
 
 // Web LAB is independent of signed-in services and of the Android release.
 fs.cpSync(path.join(source,'web-lab'),path.join(output,'web-lab'),{recursive:true});
+const webLabPage=path.join(output,'web-lab','index.html');
+const webLabCanonical=base+'web-lab/';
+let webLabHtml=fs.readFileSync(webLabPage,'utf8');
+if(!webLabHtml.includes('</head>')||!webLabHtml.includes('<h1 data-t="hero"></h1>'))throw Error('Missing Web LAB SEO insertion point');
+const webLabDescription='PROMETEI Web — экспериментальное расширение для Opera, Chrome, Edge и Firefox. Демо чатов, загрузка и инструкция подключения Android-мессенджера.';
+webLabHtml=webLabHtml.replace('<title>Демо · PROMETEI Web</title>','<title>PROMETEI Web — демо и расширение для браузера</title>')
+  .replace('</head>','<link rel="canonical" href="'+escapeAttr(webLabCanonical)+'"><meta name="description" content="'+escapeAttr(webLabDescription)+'"><meta name="robots" content="index,follow"></head>')
+  .replace('<h1 data-t="hero"></h1>','<h1 data-t="hero">PROMETEI Web — ваши чаты на большом экране</h1>');
+fs.writeFileSync(webLabPage,webLabHtml,'utf8');
+if(!fs.readFileSync(path.join(output,'sitemap.xml'),'utf8').includes('<loc>'+webLabCanonical+'</loc>')||
+   !webLabHtml.includes('rel="canonical" href="'+escapeAttr(webLabCanonical)+'"')||
+   !webLabHtml.includes('name="robots" content="index,follow"'))throw Error('Web LAB SEO validation failed');
+
 for(const lang of locales){
  const home=path.join(output,lang==='en'?'':lang,'index.html');
  if(!fs.existsSync(home))continue;
