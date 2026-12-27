@@ -54,6 +54,14 @@ function card(root,a,own=false) {
   if(a.instant_volunteers)add(row,'strong',instantLabel()).className='instant';
   add(row,'p',a.tasks||a.description).className='desc';
   meter(row,a);
+  if(own){
+    const legs=liveTests.filter(t=>t.app_id===a.id&&t.proof_state&&!t.left_at);
+    if(legs.length){
+     const waiting=legs.filter(t=>t.proof_state==='pending');
+     add(row,'small',localText('Confirmed installs','Установки подтверждены','Instalaciones confirmadas')+' · '+legs.filter(t=>t.proof_state==='approved').length+' / '+legs.length);
+     if(waiting.length)button(row,localText('Review','Проверить','Revisar')+' · '+waiting.length,()=>focusProof(waiting[0].id));
+    }
+  }
   const actions=group(row,'cardfoot');
   const busy=matches.has(a.id);
   if(!own&&busy){
@@ -93,20 +101,13 @@ function copyInvite(app,row) {
   return copyText(inviteURL(app),'Invite link copied',row);
 }
 async function sendOffer(app,ownId) {
-  if (!me.prometei_contact) {
-    pendingOffer={app,ownId};
-    showScreen('contact');
-    status('Save your PROMETEI contact first.');
-    return;
-  }
   const payload={target_app:app.id};
   if (ownId) payload.own_app=ownId;
   if(!ownId&&app.instant_volunteers){
-    if(!confirm(tr('Join immediately and share your PROMETEI contact with the developer?')))return;
+    if(!confirm(me.prometei_contact?tr('Join immediately and share your PROMETEI contact with the developer?'):localText('Join and use TestSwap chat?','Начать тест с чатом TestSwap?','¿Participar con el chat de TestSwap?')))return;
     payload.instant=true;
   }
   const result=await api('/api/requests','POST',payload);
-  pendingOffer=null;
   closeModal();
   await refresh();
   if(result.status==='accepted'){
@@ -132,6 +133,7 @@ function partnerActions(box,app) {
       ()=>openInbox(mode)).className='primary';
     return;
   }
+  add(box,'small',localText('One install screenshot via TestSwap chat or PROMETEI. The app owner reviews it.','Один скриншот установки через чат TestSwap или PROMETEI. Проверяет владелец приложения.','Una captura de instalación por el chat de TestSwap o PROMETEI. La revisa el propietario.'));
   if (!spots(app)) {add(box,'strong',tr('Goal reached'));return;}
   add(box,'p',tr('Places available: ')+spots(app)+' · '+tr('The links become available after an invitation is accepted.'));
   const mine=activeMine().filter(spots);

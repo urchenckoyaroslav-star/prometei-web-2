@@ -15,7 +15,7 @@ for(const site of ['https://android-app-testers.is-pro.dev','https://prometei-id
    assert.ok(renderPilotPage(lang,site).includes('/guides/ai-agents?lang='+lang));
    const md=agentPage(site,lang,true);
    assert.ok(md.includes(mark));
-   assert.equal(md.match(/^## /gm).length,7);
+   assert.equal(md.match(/^## /gm).length,8);
    assert.ok(!md.includes('/api/'));
   }
  });

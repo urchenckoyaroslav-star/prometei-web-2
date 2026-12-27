@@ -64,7 +64,7 @@ export async function mountPrometeiId(app,pool,origin,{browserHash=(_req,value)=
  app.get('/auth/prometei/status',(req,res)=>res.json({registration_mode:publicRegistration?'public':'restricted',preapproval_required:!publicRegistration,signed_contact_required:publicRegistration}));
  app.get('/pilot', (req,res) => {
   const nonce = token();
-  res.set('Content-Security-Policy', "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  res.set('Content-Security-Policy', "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; font-src 'self'; img-src data: 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   // Skip a guaranteed 401 for visitors. A cookie never grants access without API authentication.
   const guest = !cookie(req,'__Host-ts-session');
   res.type('html').send(renderPilotPage(req.query.lang,pageOrigin(req)).replace('<!-- Optional Google -->',googleAvailable(req)?'<a class="btn" id="google-sign-in" href="/auth/google">Google</a>':'').replaceAll('__PILOT_NONCE__', nonce).replace('__GUEST__',String(guest)).replaceAll('__GUEST_HIDDEN__',guest?'':'hidden').replace('__MEMBER_HIDDEN__',guest?'hidden':''));

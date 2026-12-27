@@ -24,6 +24,13 @@ Mutating requests use same-origin JSON and session cookies. Test participation i
 - GET /api/me returns the signed-in user's own `prometei_contact`.
 - PUT /api/me/prometei-contact with JSON `{"code":"0x<64 hexadecimal characters>"}` saves only a 66-character public contact address; DELETE removes it.
 - GET /api/requests/:id/contact returns only the other participant's contact and only for an accepted request.
-- Creating or accepting a testing invitation requires a valid contact code. Browse access does not.
+- The authenticated TestSwap chat works even without a saved messenger address. The PROMETEI handoff requires contacts for both participants.
 - The format is checked by frontend, API and database constraint. It is not an ownership or existence check; never request a private key.
 - No contact is included in the public catalog or pending request responses. Contacts are not embedded in exported local notes. The preview keeps contacts local; live frontend connection and access-control integration tests remain outstanding.
+
+## One-time installation review
+Each newly accepted assignment has one review. Legacy assignments retain the previous workflow. The tester submits a private image from the installation panel or marks a screenshot already sent through PROMETEI. The latter stores only review metadata and relies on the owner's manual inspection. It does not import messenger content. Diary time starts on first submission. Replacements keep the start date. Only the app owner can decide on the current submission. A confirmation is a human statement and conveys no official Play status.
+
+A TestSwap proof is re-encoded with Sharp, stored once and referenced by its chat card. The image is cleared on decision, cancellation or expiry after 30 days with hourly cleanup. Separate chat photos have a 30-day history, with up to 10 photos per participant per room per day. Native messages follow the messenger's own retention rules.
+
+Run npm install with optional platform binaries for Sharp, then node --test *.test.mjs test/*.test.cjs. For isolated API coverage install @electric-sql/pglite locally and run node test/instant.local.mjs. For browser fixtures run python -X utf8 test/installation-browser.py with Playwright and Edge installed.

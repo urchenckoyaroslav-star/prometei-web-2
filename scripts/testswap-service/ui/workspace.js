@@ -2,7 +2,7 @@ const el = id => document.getElementById(id);
 const form = el('publish');
 const modal = el('detail');
 let me = null, cachedApps = [], myApps = [], liveTests = [], liveRequests = [];
-let currentView = 'browse', inboxMode = 'incoming', pendingOffer = null, pendingResponse = false;
+let currentView = 'browse', inboxMode = 'incoming';
 let editing = null, signingOut = false, generation = 0;
 let timeout;
 function status(message) {
@@ -12,6 +12,9 @@ function status(message) {
   if (message) timeout = setTimeout(() => { node.textContent=''; }, 6500);
 }
 const errors = {
+  proof_changed:'Review changed. Refresh My tests.',
+  chat_paused:'Chat paused. Resume chat or use PROMETEI.',
+  bad_proof:'Please choose a different screenshot.',
   reverse_request_exists:'There is already an invitation or exchange for these apps. Check Invitations.',
   invalid_play_link:'Use a Google Play store link with the app package ID.',
   invalid_test_link:'The opt-in link must match the app in the Google Play store link.',
@@ -160,14 +163,7 @@ el('contact').onsubmit=action(el('contact').querySelector('button'),async()=>{
   Object.assign(me,result);
   renderProfile(true);
   status('Contact saved to your account.');
-  if (pendingResponse) {pendingResponse=false;openInbox('incoming');return;}
-  if (pendingOffer) {
-    const {app,ownId}=pendingOffer;
-    pendingOffer=null;
-    showScreen('browse');
-    openApp(app,false,ownId);
-    status('Resume request');
-  }
+
 });
 el('remove').onclick=action(el('remove'),async()=>{
   if (!confirm(tr('Remove this contact?'))) return;
@@ -327,6 +323,7 @@ function renderTests() {
       if (started) add(cell,'small',short.format(start+(d-1)*DAY));
       cell.setAttribute('aria-label',cell.textContent+' · '+label);
     }
+    if(!own)proofCard(row,t,false);
     if (own && state!=='cancelled') {
       if(state==='active'||state==='waiting')appDetails(row,t);
       if (t.kind==='closed') add(row,'p',tr('1. Join the tester group if required. 2. Join the test via the opt-in link. 3. Install or update the app from Google Play.'));
@@ -334,7 +331,8 @@ function renderTests() {
       links.open=state==='waiting';
       add(links,'summary',tr('Testing links'));
       testingLinks(links,t,false);
-      if (state==='waiting') button(row,'Confirm real participation',async()=>{
+      proofCard(row,t,true);
+      if (state==='waiting'&&!t.proof_state) button(row,'Confirm real participation',async()=>{
         if (!confirm(tr('Confirm that you have joined the actual test?'))) return;
         await api('/api/tests/'+encodeURIComponent(t.id)+'/join','POST',{confirmed:true});
         await refresh();
@@ -388,7 +386,7 @@ function renderInbox(){
   const outgoing=request.sender===me.id,mutual=!!request.own_app,row=add(root,'article','');row.className='swap-inbox-card';add(row,'h3',tr(mutual?'Mutual testing':'Volunteer testing'));add(row,'p',(outgoing?tr('Sent · '):tr('Received · '))+tr(request.status==='accepted'&&!exchangeOpen(request,liveTests)?'Exchange ended':request.status));
   if(closureLabels[request.closure_reason]) add(row,'p',tr(closureLabels[request.closure_reason]));
   const exchange=add(row,'div','');exchange.className='swap-exchange';const mine=add(exchange,'div','');add(mine,'small',tr('You test'));add(mine,'strong',(outgoing?request.target_name:request.own_name)||tr('No app to test in this direction.'));const partner=add(exchange,'div','');add(partner,'small',tr('Partner tests'));add(partner,'strong',(outgoing?request.own_name:request.target_name)||tr('No app to test in this direction.'));
-  if(request.status==='pending'){const controls=add(row,'div','');controls.className='swap-response';const respond=async next=>{if(next==='accepted'&&!me.prometei_contact){pendingResponse=true;showScreen('contact');status('Save your PROMETEI contact first.');return}await api('/api/requests/'+encodeURIComponent(request.id)+'/respond','POST',{status:next});await refresh();openInbox(next==='accepted'?'accepted':'history');status(next==='accepted'?'Accepted. Your links are ready.':'Invitation updated.')};if(outgoing){add(row,'p',tr('Waiting for acceptance. Testing links stay private until then.'));button(controls,'Withdraw',()=>respond('withdrawn'))}else{button(controls,mutual?'Accept mutual testing':'Accept invitation',()=>respond('accepted')).className='swap-primary';button(controls,'Decline',()=>respond('declined'))}}
+  if(request.status==='pending'){const controls=add(row,'div','');controls.className='swap-response';const respond=async next=>{await api('/api/requests/'+encodeURIComponent(request.id)+'/respond','POST',{status:next});await refresh();openInbox(next==='accepted'?'accepted':'history');status(next==='accepted'?'Accepted. Your links are ready.':'Invitation updated.')};if(outgoing){add(row,'p',tr('Waiting for acceptance. Testing links stay private until then.'));button(controls,'Withdraw',()=>respond('withdrawn'))}else{button(controls,mutual?'Accept mutual testing':'Accept invitation',()=>respond('accepted')).className='swap-primary';button(controls,'Decline',()=>respond('declined'))}}
   if(request.status==='accepted'&&!exchangeOpen(request,liveTests)){
    const archivedTest=liveTests.find(t=>t.request_id===request.id&&t.tester===me.id)??liveTests.find(t=>t.request_id===request.id);
    if(archivedTest) button(row,'Open test calendar',()=>openTest(archivedTest.id));

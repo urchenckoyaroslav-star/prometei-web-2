@@ -1,3 +1,4 @@
+import {imageParser,prepareImage} from './installation.mjs';
 // Separate from test diaries and from native PROMETEI messages.
 export async function mountSwapChat(app,{query,auth,idGuard,uuid,error}) {
   await query(`CREATE TABLE IF NOT EXISTS ts_swap_messages(
@@ -5,6 +6,7 @@ export async function mountSwapChat(app,{query,auth,idGuard,uuid,error}) {
     author uuid NOT NULL REFERENCES ts_users(id) ON DELETE CASCADE,
     nonce uuid NOT NULL, body text NOT NULL CHECK(length(body) BETWEEN 1 AND 1800),
     sent timestamptz NOT NULL DEFAULT now(), UNIQUE(room,author,nonce))`);
+  await query('ALTER TABLE ts_swap_messages ADD COLUMN IF NOT EXISTS proof_test uuid REFERENCES ts_tests(id) ON DELETE CASCADE, ADD COLUMN IF NOT EXISTS photo bytea');
   await query('CREATE INDEX IF NOT EXISTS ts_swap_thread ON ts_swap_messages(room,seq DESC)');
   await query('CREATE INDEX IF NOT EXISTS ts_swap_expiry ON ts_swap_messages(sent)');
   await query(`CREATE TABLE IF NOT EXISTS ts_swap_mutes(
@@ -34,11 +36,35 @@ export async function mountSwapChat(app,{query,auth,idGuard,uuid,error}) {
     res.json({user:req.uid,rooms:rows});
   });
   const path=root+'/:id';
+  // Only the two members of a live, unpaused room can exchange screenshots.
+  app.get(path+'/photo/:seq',idGuard,auth,async(req,res)=>{
+    if(!/^[1-9][0-9]{0,17}$/.test(req.params.seq))return error(res,404,'not_found');
+    const {rows}=await query(`SELECT m.photo FROM ts_requests r JOIN ts_swap_messages m ON m.room=r.id
+      WHERE r.id=$2 AND m.seq=$3 AND m.sent>now()-interval '30 days' AND ${live} AND NOT ${muted}`,
+      [req.uid,req.params.id,req.params.seq]);
+    if(!rows[0]?.photo)return error(res,404,'not_found');
+    res.set({'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'}).type('image/webp').send(Buffer.from(rows[0].photo));
+  });
+  app.post(path+'/photo',idGuard,auth,(req,res,next)=>imageParser(req,res,e=>e?error(res,413,'bad_proof'):next()),async(req,res)=>{
+    const nonce=req.get('X-Message-ID');
+    if(!uuid(nonce)||req.get('X-TestSwap-User')!==req.uid)return error(res,403,'session_changed');
+    const args=[req.uid,req.params.id];
+    const allowed=`r.id=$2 AND ${live} AND NOT ${muted}
+      AND (SELECT count(*) FROM ts_swap_messages WHERE room=$2 AND author=$1 AND photo IS NOT NULL AND sent>now()-interval '24 hours')<10`;
+    if(!(await query('SELECT 1 FROM ts_requests r WHERE '+allowed,args)).rows.length)return error(res,429,'unavailable');
+    const photo=await prepareImage(req.body);
+    if(!photo)return error(res,400,'bad_proof');
+    const {rows}=await query(`INSERT INTO ts_swap_messages(room,author,nonce,body,photo)
+      SELECT r.id,$1,$3,'📷',$4 FROM ts_requests r WHERE ${allowed}
+      ON CONFLICT DO NOTHING RETURNING seq`,[...args,nonce,photo]);
+    if(!rows.length)return error(res,409,'unavailable');
+    res.json({ok:true});
+  });
   app.get(path,idGuard,auth,async(req,res)=>{
     const before=req.query.before||'9223372036854775807';
     if(!/^[1-9]\d{0,18}$/.test(before)||BigInt(before)>9223372036854775807n)return error(res,400,'cursor');
     const {rows}=await query(`SELECT r.id,coalesce((SELECT json_agg(x ORDER BY x.seq) FROM (
-      SELECT seq,author=$1 AS self,body,sent FROM ts_swap_messages m WHERE m.room=r.id
+      SELECT seq,author=$1 AS self,body,sent,proof_test,photo IS NOT NULL AS has_photo FROM ts_swap_messages m WHERE m.room=r.id
       AND sent>now()-interval '30 days' AND seq<$3 ORDER BY seq DESC LIMIT 80) x),'[]') AS messages
       FROM ts_requests r WHERE r.id=$2 AND ${live} AND NOT ${muted}`,[req.uid,req.params.id,before]);
     if(!rows.length)return error(res,404,'not_found');

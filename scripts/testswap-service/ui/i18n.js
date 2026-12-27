@@ -2,6 +2,9 @@ const languages=['en','ru','es'];
 const preferred=new URLSearchParams(location.search).get('lang') || 'en';
 let lang=languages.includes(preferred)?preferred:'en';
 const labels=new Map([
+  ["Review changed. Refresh My tests.",["Статус изменился. Обновите раздел «Мои тесты».","El estado cambió. Actualiza Mis pruebas."]],
+  ["Chat paused. Resume chat or use PROMETEI.",["Чат на паузе. Возобновите чат или используйте PROMETEI.","Chat en pausa. Reanuda o usa PROMETEI."]],
+  ["Please choose a different screenshot.",["Выберите другой скриншот.","Elige otra captura."]],
 ["15 days", ["15 дней", "15 días"]],
 ["What to test", ["Что проверить", "Qué probar"]],
 ["Feedback wanted", ["Какой отзыв нужен", "Qué comentarios necesitas"]],

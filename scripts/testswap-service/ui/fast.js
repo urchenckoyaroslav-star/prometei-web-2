@@ -28,6 +28,7 @@ function syncFast(){
  el('quick-match').textContent=localText('Find a match','Подобрать тест','Buscar prueba');
 }
 function planToday(root){
+ proofQueue(root);
  const active=liveTests.filter(t=>t.tester===me.id&&testIsOpen(t));
  if(!active.length)return;
  const due=active.filter(t=>{const d=testDay(t);return d&&!t.notes?.some(n=>Number(n.day)===d)});

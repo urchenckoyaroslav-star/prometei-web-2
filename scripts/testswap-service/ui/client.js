@@ -25,6 +25,7 @@ const navigation=[
   ['inbox','Invitations','<rect x="2" y="4" width="20" height="16" rx="4"/><path d="m3 6 9 7 9-7"/>']
 ];
 const params=new URLSearchParams(location.search);
+let reviewTarget=proofTarget();
 let invite=validAppId(params.get('app'))?params.get('app'):null;
 const returnKey='testswap.return';
 if (params.get('welcome')==='1') {
@@ -32,13 +33,14 @@ if (params.get('welcome')==='1') {
     const saved=JSON.parse(sessionStorage.getItem(returnKey));
     sessionStorage.removeItem(returnKey);
     if (saved && saved.expires>Date.now()) {
+      if (validAppId(saved.review)) reviewTarget=saved.review;
       if (validAppId(saved.card)) invite=saved.card;
       if ([7,14,15,20].includes(saved.days)) limit=saved.days;
     }
   } catch { /* Storage may be disabled. Sign-in still works. */ }
 }
 function rememberPlan() {
-  try {sessionStorage.setItem(returnKey,JSON.stringify({days:limit,card:invite,expires:Date.now()+30*60000}));}
+  try {sessionStorage.setItem(returnKey,JSON.stringify({days:limit,card:invite,review:proofTarget(),expires:Date.now()+30*60000}));}
   catch { /* Optional state only. */ }
 }
 el('enter').onclick=el('guide-start').onclick=rememberPlan;
@@ -80,6 +82,11 @@ function markUpdateRead(id) {
   renderUpdates();
 }
 function renderBadge() {
+  const reviews=liveTests.filter(proofDue).length;
+  const testsButton=navButtons.get('tests');
+  let badge=testsButton.querySelector('b');
+  if(!badge)badge=add(testsButton,'b','');
+  badge.hidden=!reviews;badge.textContent=reviews||'';
   const total=incomingCount()+unreadUpdates().length;
   if(count.textContent!==String(total)) count.textContent=String(total);
   count.hidden=!total;
@@ -148,7 +155,6 @@ function showScreen(key,push=true) {
   const help=key==='how';
   if (help) key='contact';
   if (!Object.hasOwn(views,key) || (key==='editor' && !push)) key='browse';
-  if (key!=='contact') {pendingOffer=null;pendingResponse=false;}
   const before=currentView;
   currentView=key;
   for(const [view,id] of Object.entries(views)) el(id).hidden=view!==key;
@@ -185,12 +191,13 @@ function memberMode(enabled) {
 }
 function showSignIn() {
   generation++;
+  document.querySelector('dialog.photo-dialog')?.close();
   closeModal();
   if(me)try {sessionStorage.removeItem(draftKey());} catch {}
   me=null;
   version=null;dirty=false;readUpdates.clear();draftDay.clear();
   cachedApps=[];myApps=[];liveTests=[];liveRequests=[];
-  pendingOffer=null;pendingResponse=false;editing=null;
+  editing=null;
   drafts.clear();matches.clear();
   for (const id of ['tests','requests','my-apps','archived','own-preview','apps','today-overview','focus-list','session-id','details','inbox-updates']) el(id).replaceChildren();
   form.reset();
@@ -239,7 +246,7 @@ async function checkSession(force=false) {
       dirty=true;
       renderBadge();
     }
-    if (!dirty || modal.open || currentView==='editor' || currentView==='contact' ||
+    if (!dirty || document.querySelector('#tests-screen:not([hidden]) .proof :is(details[open],img:not([hidden]),input:checked),dialog.photo-dialog') || modal.open || currentView==='editor' || currentView==='contact' ||
         document.activeElement?.matches('textarea,input,select')) return;
     dirty=false;
     if (currentView==='browse') updatePlan();
@@ -265,6 +272,7 @@ async function start() {
     inboxMode=incomingCount()?'incoming':liveRequests.some(r=>r.status==='pending')?'outgoing':
       liveRequests.some(r=>exchangeOpen(r,liveTests))?'accepted':unreadUpdates().length?'history':'incoming';
     showScreen(invite?'browse':requested,false);
+    if(!invite&&reviewTarget){followReviewLink(reviewTarget);reviewTarget=null;}
     if (invite) {
       const own=activeMine().find(a=>a.id===invite);
       const app=own || cachedApps.find(a=>a.id===invite);

@@ -1,3 +1,4 @@
+import {installSchema,mountInstallations} from './installation.mjs';
 import {mountAgents} from './agents.mjs';
 import {mountPair} from './web-pair.mjs';
 import {mountSwapChat} from './swap-chat.mjs';
@@ -91,7 +92,7 @@ schema.push('ALTER TABLE ts_requests ADD COLUMN IF NOT EXISTS responded_at times
 schema.push("UPDATE ts_requests SET responded_at=accepted_at WHERE responded_at IS NULL AND accepted_at IS NOT NULL");
 schema.push("UPDATE ts_requests r SET status='withdrawn',closure_reason='app_archived',responded_at=now() WHERE r.status='pending' AND EXISTS (SELECT 1 FROM ts_apps a WHERE NOT a.active AND a.id IN (r.target_app,r.own_app))");
 schema.push("DO $$ BEGIN PERFORM pg_advisory_xact_lock(26121481); CREATE UNIQUE INDEX IF NOT EXISTS ts_unique_pending_request ON ts_requests(sender,target_app) WHERE status='pending'; DROP INDEX IF EXISTS ts_unique_request; END $$");
-schema.push(...TEST_LINK_SNAPSHOT_SCHEMA);
+schema.push(...TEST_LINK_SNAPSHOT_SCHEMA,installSchema);
 for(const statement of schema)await pool.query(statement);
 const token=()=>randomBytes(32).toString('base64url');
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -168,6 +169,7 @@ app.delete('/api/me/prometei-contact',auth,async(req,res)=>{
 });
 // Only the two participants in an accepted request can retrieve each other's public contact code.
 await mountSwapChat(app,{query,auth,idGuard,uuid,error});
+mountInstallations(app,{pool,one,auth,idGuard,uuid,error});
 app.get('/api/requests/:id/contact',idGuard,auth,async(req,res)=>{
  const partner=await one("SELECT u.display_name,u.prometei_contact FROM ts_requests r JOIN ts_users u ON u.id=CASE WHEN r.sender=$2 THEN r.recipient ELSE r.sender END WHERE r.id=$1 AND r.status='accepted' AND (r.sender=$2 OR r.recipient=$2) AND EXISTS (SELECT 1 FROM ts_tests t WHERE t.request_id=r.id AND t.left_at IS NULL AND (t.joined_at IS NULL OR now()<t.joined_at+t.duration_days*interval '24 hours'))",[req.params.id,req.uid]);
  if(!partner)return error(res,404,'not_found');
@@ -193,7 +195,7 @@ async function partnerApps(req) {
    SELECT a.id,a.owner,a.name,a.description,a.tasks,a.feedback,a.issues,a.instant_volunteers,a.kind,a.category,a.lang,a.target,a.duration_days,
     (SELECT count(DISTINCT t.tester)::int FROM ts_tests t WHERE t.app_id=a.id AND t.left_at IS NULL) AS assigned_count,
     u.display_name,
-    (SELECT count(*)::int FROM ts_tests history WHERE history.tester=a.owner AND history.left_at IS NULL AND history.joined_at+history.duration_days*interval '24 hours'<=now() AND EXISTS (SELECT 1 FROM ts_notes note WHERE note.test_id=history.id)) AS completed_with_notes,
+    (SELECT count(*)::int FROM ts_tests history WHERE history.tester=a.owner AND history.left_at IS NULL AND NOT EXISTS (SELECT 1 FROM ts_installations v WHERE v.test_id=history.id AND v.state<>'approved') AND history.joined_at+history.duration_days*interval '24 hours'<=now() AND EXISTS (SELECT 1 FROM ts_notes note WHERE note.test_id=history.id)) AS completed_with_notes,
     CASE WHEN u.contact_catalog_visible THEN u.prometei_contact ELSE NULL END AS owner_contact,
     CASE WHEN u.contact_catalog_visible THEN u.contact_verified ELSE false END AS owner_contact_verified
    FROM ts_apps a JOIN ts_users u ON u.id=a.owner
@@ -286,9 +288,9 @@ app.get('/api/workspace/version',auth,async(req,res)=>{
        SELECT id,status,responded_at FROM ts_requests WHERE sender=$1 OR recipient=$1 ORDER BY created_at DESC,id LIMIT 200
      ) x) AS requests,
     (SELECT json_agg(x ORDER BY x.id) FROM (
-       SELECT t.id,t.joined_at,t.left_at,
+       SELECT t.id,t.joined_at,t.left_at,p.state,p.revision,
         t.left_at IS NULL AND (t.joined_at IS NULL OR now()<t.joined_at+t.duration_days*interval '24 hours') AS live
-       FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id
+       FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id LEFT JOIN ts_installations p ON p.test_id=t.id
        WHERE t.tester=$1 OR a.owner=$1
        ORDER BY t.id LIMIT 200
      ) x) AS tests`,[req.uid]);
@@ -298,10 +300,11 @@ async function assignTest(c,a,tester,requestId){
   const existing=(await c.query('SELECT count(DISTINCT tester)::int AS n,COALESCE(bool_or(tester=$2),false) AS already_counted,COALESCE(bool_or(tester=$2 AND (joined_at IS NULL OR now() < joined_at + duration_days * interval \'24 hours\')),false) AS duplicate FROM ts_tests WHERE app_id=$1 AND left_at IS NULL',[a.id,tester])).rows[0];
   if(existing.duplicate)return 'tester_already_assigned';
   if(!existing.already_counted&&existing.n>=Math.min(a.target,50))return 'tester_goal_reached';
-  await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id,duration_days,link_snapshot) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[randomUUID(),requestId,tester,a.id,a.duration_days,JSON.stringify({kind:a.kind,group_url:a.group_url,opt_url:a.opt_url,play_url:a.play_url})]);
+  const legId=randomUUID();
+  await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id,duration_days,link_snapshot) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[legId,requestId,tester,a.id,a.duration_days,JSON.stringify({kind:a.kind,group_url:a.group_url,opt_url:a.opt_url,play_url:a.play_url})]);
+  await c.query("INSERT INTO ts_installations(test_id) VALUES($1)",[legId]);
 }
 app.post('/api/requests',auth,async(req,res)=>{
- if(!contactValid(req.user.prometei_contact))return error(res,409,'prometei_contact_required');
  const {target_app,own_app}=req.body??{};if(!uuid(target_app)||own_app!=null&&!uuid(own_app))return error(res,400,'invalid_id');
  const c=await pool.connect();
  try{
@@ -331,8 +334,6 @@ app.post('/api/requests',auth,async(req,res)=>{
   if(!r){await c.query('ROLLBACK');return error(res,409,'duplicate_request')}
   // Both parties opt in. A reciprocal exchange always needs a separate acceptance.
   if(!own_app && target.instant_volunteers && req.body.instant===true){
-   const owner=(await c.query('SELECT prometei_contact FROM ts_users WHERE id=$1',[target.owner])).rows[0];
-   if(!contactValid(owner?.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'partner_contact_required')}
    const failure=await assignTest(c,target,req.uid,r.id);
    if(failure){await c.query('ROLLBACK');return error(res,409,failure)}
    await c.query("UPDATE ts_requests SET status='accepted',responded_at=now(),accepted_at=now() WHERE id=$1",[r.id]);
@@ -353,8 +354,6 @@ app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
  }
  const r=(await c.query("SELECT * FROM ts_requests WHERE id=$1 AND status='pending' FOR UPDATE",[req.params.id])).rows[0];if(!r||(status==='withdrawn'?r.sender!==req.uid:r.recipient!==req.uid)){await c.query('ROLLBACK');return error(res,404,'not_found')}
  if(status==='accepted'){
- if(!contactValid(req.user.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'prometei_contact_required')}
- const sender=(await c.query('SELECT prometei_contact FROM ts_users WHERE id=$1',[r.sender])).rows[0];if(!contactValid(sender?.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'partner_contact_required')}
  if(apps.length!==(r.own_app?2:1)){await c.query('ROLLBACK');return error(res,409,'app_inactive')}
  for(const a of apps){const tester=a.id===r.target_app?r.sender:r.recipient;
   const expectedOwner=a.id===r.target_app?r.recipient:r.sender;
@@ -372,12 +371,16 @@ app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
 async function testsForUser(req) {
  return (await query(`
    SELECT t.id,t.request_id,t.tester,t.app_id,t.joined_at,t.left_at,t.duration_days,t.leave_reason,a.name,a.owner,a.tasks,a.feedback,a.issues,
+    (u.prometei_contact IS NOT NULL AND EXISTS(SELECT 1 FROM ts_users dev WHERE dev.id=a.owner AND dev.prometei_contact IS NOT NULL)) AS can_message_native,
+    p.state AS proof_state,p.revision AS proof_revision,p.channel AS proof_channel,p.reason AS proof_reason,
+    p.submitted_at AS proof_sent,p.reviewed_at AS proof_reviewed,
     COALESCE(t.link_snapshot->>'kind',a.kind) AS kind,
     CASE WHEN t.link_snapshot IS NULL THEN a.group_url ELSE t.link_snapshot->>'group_url' END AS group_url,
     CASE WHEN t.link_snapshot IS NULL THEN a.opt_url ELSE t.link_snapshot->>'opt_url' END AS opt_url,
     CASE WHEN t.link_snapshot IS NULL THEN a.play_url ELSE t.link_snapshot->>'play_url' END AS play_url,u.display_name AS tester_name,
     COALESCE((SELECT json_agg(json_build_object('day',n.day,'body',n.body,'recorded_at',n.recorded_at) ORDER BY n.day) FROM ts_notes n WHERE n.test_id=t.id),'[]'::json) AS notes
    FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id
+   LEFT JOIN ts_installations p ON p.test_id=t.id
    JOIN ts_users u ON u.id=t.tester
    WHERE t.tester=$1 OR a.owner=$1 ORDER BY t.id LIMIT 200`,[req.uid])).rows;
 }
@@ -390,14 +393,16 @@ app.get('/api/workspace',auth,async(req,res)=>{
  res.json({user:req.user,apps,requests,own,tests});
 });
 
-app.post('/api/tests/:id/join',idGuard,auth,async(req,res)=>{if(req.body?.confirmed!==true)return error(res,400,'confirmation_required');const r=await one('UPDATE ts_tests SET joined_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NULL AND left_at IS NULL RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_join');res.json(r)});
+app.post('/api/tests/:id/join',idGuard,auth,async(req,res)=>{if(req.body?.confirmed!==true)return error(res,400,'confirmation_required');const r=await one('UPDATE ts_tests SET joined_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NULL AND left_at IS NULL AND NOT EXISTS (SELECT 1 FROM ts_installations WHERE test_id=$1) RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_join');res.json(r)});
 const leaveReasons=new Set(['schedule','access','technical','other','unspecified']);
 app.post('/api/tests/:id/leave',idGuard,auth,async(req,res)=>{
  const reason=req.body?.reason??'unspecified';
  if(!leaveReasons.has(reason))return error(res,400,'invalid_leave_reason');
- const r=await one(`UPDATE ts_tests SET left_at=now(),leave_reason=$3
+ const r=await one(`WITH ended AS (UPDATE ts_tests SET left_at=now(),leave_reason=$3
     WHERE id=$1 AND tester=$2 AND left_at IS NULL
-      AND (joined_at IS NULL OR now()<joined_at+duration_days*interval '24 hours') RETURNING *`,[req.params.id,req.uid,reason]);
+      AND (joined_at IS NULL OR now()<joined_at+duration_days*interval '24 hours') RETURNING *),
+    removed AS (DELETE FROM ts_installations WHERE test_id IN (SELECT id FROM ended) AND state<>'approved')
+    SELECT * FROM ended`,[req.params.id,req.uid,reason]);
  if(!r)return error(res,409,'cannot_leave');
  res.json(r);
 });
