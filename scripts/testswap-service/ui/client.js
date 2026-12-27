@@ -96,6 +96,7 @@ function translateUI() {
   translatePage();
   translateGrowth();
   syncFast();
+  drawWallet();
   for(const node of document.querySelectorAll('[data-testing-help]'))node.textContent=publicTestingHelp[lang][node.dataset.testingHelp];
   el('testing-help-start').href='/auth/prometei?start=1&lang='+lang+'&next=browse';
   document.title=publicHero[lang].title;
