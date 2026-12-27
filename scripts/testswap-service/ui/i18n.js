@@ -2,6 +2,24 @@ const languages=['en','ru','es'];
 const preferred=new URLSearchParams(location.search).get('lang') || 'en';
 let lang=languages.includes(preferred)?preferred:'en';
 const labels=new Map([
+  ["Review changed. Refresh My tests.",["Статус изменился. Обновите раздел «Мои тесты».","El estado cambió. Actualiza Mis pruebas."]],
+  ["Chat paused. Resume chat or use PROMETEI.",["Чат на паузе. Возобновите чат или используйте PROMETEI.","Chat en pausa. Reanuda o usa PROMETEI."]],
+  ["Please choose a different screenshot.",["Выберите другой скриншот.","Elige otra captura."]],
+["15 days", ["15 дней", "15 días"]],
+["What to test", ["Что проверить", "Qué probar"]],
+["Feedback wanted", ["Какой отзыв нужен", "Qué comentarios necesitas"]],
+["Known issues", ["Известные ошибки", "Problemas conocidos"]],
+["Accept volunteers automatically", ["Принимать добровольцев сразу", "Aceptar voluntarios automáticamente"]],
+["Volunteers can access your test links and contact immediately. Swaps still require approval.", ["Добровольцы сразу получат ссылки и ваш контакт. Обмен по-прежнему требует согласия.", "Los voluntarios recibirán tus enlaces y contacto al instante. Los intercambios requieren aprobación."]],
+["How to install on a chosen device ↗", ["Установка на выбранное устройство ↗", "Instalar en el dispositivo elegido ↗"]],
+["Start as a volunteer", ["Начать без обмена", "Empezar como voluntario"]],
+["Find a match", ["Подобрать тест", "Buscar prueba"]],
+["New test", ["Новый тест", "Nueva prueba"]],
+["First launch", ["Первый запуск", "Primer inicio"]],
+["Saved progress", ["Сохранение прогресса", "Progreso guardado"]],
+["Notifications", ["Уведомления", "Notificaciones"]],
+["Join immediately and share your PROMETEI contact with the developer?", ["Начать тест и передать ваш контакт PROMETEI разработчику?", "¿Empezar y compartir tu contacto de PROMETEI con el desarrollador?"]],
+
   ["There is already an invitation or exchange for these apps. Check Invitations.",["Для этой пары уже есть приглашение или обмен. Проверьте раздел «Приглашения».","Ya existe una invitación o intercambio para estas apps. Revisa Invitaciones."]],
   ["Use a Google Play store link with the app package ID.",["Используйте ссылку Google Play с идентификатором пакета приложения.","Usa un enlace de Google Play con el ID del paquete."]],
   ["The opt-in link must match the app in the Google Play store link.",["Ссылки на вступление и установку должны вести к одному приложению.","El enlace de inscripción debe corresponder a la misma app de Google Play."]],

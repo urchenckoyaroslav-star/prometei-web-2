@@ -1,3 +1,5 @@
+import {installSchema,mountInstallations} from './installation.mjs';
+import {mountAgents} from './agents.mjs';
 import {mountPair} from './web-pair.mjs';
 import {mountSwapChat} from './swap-chat.mjs';
 import express from 'express';
@@ -30,6 +32,9 @@ const browserOrigin=req=>isAlias(req)?aliasOrigin:origin;
 const browserHash=(req,value)=>hash(isAlias(req)?aliasOrigin+'\n'+value:value);
 const sessionSeconds=req=>isAlias(req)?Math.max(0,Math.min(12*3600,Math.floor((aliasCutoff-Date.now())/1000))):30*86400;
 const callback=origin+'/auth/google/callback';
+// Enable the secondary callback only after registering its exact URL in Google Cloud.
+const googleAlias=process.env.TESTSWAP_GOOGLE_ALIAS_ENABLED==='1';
+const callbackFor=req=>browserOrigin(req)+'/auth/google/callback';
 const google=process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET?new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,callback):null;
 if(!google&&!pidEnabled)throw new Error('No authentication provider configured');
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:10});
@@ -51,7 +56,7 @@ app.use((req,res,next)=>{
   if(growthSlugs.some(slug=>req.path==='/guides/'+slug||req.path==='/guides/'+slug+'/'))return res.redirect(302,aliasOrigin+req.originalUrl);
  }
  if(isAlias(req)){
-  if(sessionSeconds(req)<180||req.path.startsWith('/auth/google')||req.path==='/open-prometei'){
+  if(sessionSeconds(req)<180||(!googleAlias&&req.path.startsWith('/auth/google'))||req.path==='/open-prometei'){
    if(req.method==='GET'||req.method==='HEAD')return res.redirect(302,origin+(req.path==='/open-prometei'?'/open-prometei':'/pilot'));
    return res.status(403).json({error:'use_primary_site'});
   }
@@ -77,6 +82,7 @@ schema.push('ALTER TABLE ts_users ADD COLUMN IF NOT EXISTS prometei_id text UNIQ
 schema.push("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ts_prometei_contact_format' AND conrelid='ts_users'::regclass) THEN ALTER TABLE ts_users ADD CONSTRAINT ts_prometei_contact_format CHECK (prometei_contact IS NULL OR (length(prometei_contact)=66 AND prometei_contact ~ '^0x[0-9A-Fa-f]{64}$')); END IF; END $$");
 schema.push('ALTER TABLE ts_apps ADD COLUMN IF NOT EXISTS duration_days integer NOT NULL DEFAULT 14 CHECK(duration_days BETWEEN 1 AND 20)');
 // Existing listings remain members-only until their owner explicitly opts in.
+schema.push("ALTER TABLE ts_apps ADD COLUMN IF NOT EXISTS instant_volunteers boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS tasks text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS feedback text NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS issues text NOT NULL DEFAULT ''");
 schema.push('ALTER TABLE ts_apps ADD COLUMN IF NOT EXISTS catalog_public boolean NOT NULL DEFAULT false');
 schema.push('ALTER TABLE ts_tests ADD COLUMN IF NOT EXISTS duration_days integer NOT NULL DEFAULT 14 CHECK(duration_days BETWEEN 1 AND 20)');
 schema.push("ALTER TABLE ts_tests ADD COLUMN IF NOT EXISTS leave_reason text CHECK(leave_reason IN ('schedule','access','technical','other','unspecified'))");
@@ -86,7 +92,7 @@ schema.push('ALTER TABLE ts_requests ADD COLUMN IF NOT EXISTS responded_at times
 schema.push("UPDATE ts_requests SET responded_at=accepted_at WHERE responded_at IS NULL AND accepted_at IS NOT NULL");
 schema.push("UPDATE ts_requests r SET status='withdrawn',closure_reason='app_archived',responded_at=now() WHERE r.status='pending' AND EXISTS (SELECT 1 FROM ts_apps a WHERE NOT a.active AND a.id IN (r.target_app,r.own_app))");
 schema.push("DO $$ BEGIN PERFORM pg_advisory_xact_lock(26121481); CREATE UNIQUE INDEX IF NOT EXISTS ts_unique_pending_request ON ts_requests(sender,target_app) WHERE status='pending'; DROP INDEX IF EXISTS ts_unique_request; END $$");
-schema.push(...TEST_LINK_SNAPSHOT_SCHEMA);
+schema.push(...TEST_LINK_SNAPSHOT_SCHEMA,installSchema);
 for(const statement of schema)await pool.query(statement);
 const token=()=>randomBytes(32).toString('base64url');
 const hash=s=>createHash('sha256').update(s).digest('hex');
@@ -106,6 +112,7 @@ function appInput(b){
  return {packageId:links.packageId,values:[b.name.trim(),b.description.trim(),b.kind,b.category,b.lang,b.kind==='closed'&&b.group?b.group:null,b.kind==='closed'?b.opt:null,b.play,n,days]};
 }
 async function auth(req,res,next){const raw=cookie(req,'__Host-ts-session');if(!raw)return error(res,401,'sign_in_required');const u=await one('SELECT u.id,u.display_name,u.prometei_contact,u.prometei_id,u.contact_catalog_visible,u.contact_verified FROM ts_auth_sessions s JOIN ts_users u ON u.id=s.uid WHERE s.hash=$1 AND s.expires_at>now()',[browserHash(req,raw)]);if(!u)return error(res,401,'sign_in_required');req.uid=u.id;req.user=u;next()}
+mountAgents(app,publicOrigin);
 app.get('/health',async(req,res)=>{await query('SELECT 1');res.json({status:'ok'})});
 app.get('/',(req,res)=>pidEnabled?res.redirect(301,'/pilot'):res.status(503).type('text/plain').send('TestSwap is temporarily unavailable.'));
 app.get(['/android-testers','/12-testers-for-android'],(req,res)=>{
@@ -115,35 +122,38 @@ app.get(['/android-testers','/12-testers-for-android'],(req,res)=>{
 app.get('/googlef8c9197781000b60.html', (req, res) => {
  res.type('text/plain').send('google-site-verification: googlef8c9197781000b60.html');
 });
-app.get('/robots.txt',(req,res)=>res.type('text/plain').send("# Public product information and its guide can be crawled by search engines and AI search bots.\nUser-agent: *\nAllow: /pilot\nAllow: /guides/\nAllow: /llms.txt\nDisallow: /auth/\nDisallow: /api/\nDisallow: /open-prometei\nSitemap: "+publicOrigin()+"/sitemap.xml\n"));
+app.get('/robots.txt',(req,res)=>res.type('text/plain').send("# Public product information and its guide can be crawled by search engines and AI search bots.\nUser-agent: *\nAllow: /pilot\nAllow: /guides/\nAllow: /llms.txt\nAllow: /agents.md\nDisallow: /auth/\nDisallow: /api/\nDisallow: /open-prometei\nSitemap: "+publicOrigin()+"/sitemap.xml\n"));
 app.get('/sitemap.xml',(req,res)=>res.type('application/xml').send(pilotSitemapFor(publicOrigin())));
 mountGrowthGuides(app,publicOrigin);
-app.get('/llms.txt',(req,res)=>res.type('text/plain').send("# 12 Testers for Android Apps by PROMETEI\n\n> Also known as TestSwap by PROMETEI. Free Android app testing exchange for independent developers and volunteer testers. The web service uses PROMETEI sign-in. Donations are optional.\n\nPeople can list a Google Play closed test or a public release, volunteer to test someone else's app, or propose a two-way exchange. After an invitation is accepted, each tester confirms participation for their assignment and records feedback in its own day-by-day diary. The diary is self-reported; it does not send or verify Google Play enrollment and does not guarantee Play approval. TestSwap does not require paid installs or ratings.\n\n## Official public resources\n\n- [TestSwap website](https://prometei-id-pilot.onrender.com/pilot): Sign-in, public overview, and entry to the members' workspace.\n- [TestSwap en español](https://prometei-id-pilot.onrender.com/pilot?lang=es): Pruebas cerradas de apps Android e intercambio de pruebas.\n- [TestSwap на русском](https://prometei-id-pilot.onrender.com/pilot?lang=ru): Поиск тестировщиков и обмен тестами Android-приложений.\n- [Google Play closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465): At least 12 testers opted in continuously for 14 days on applicable personal developer accounts.\n- [How to find Android beta testers](https://prometei-id-pilot.onrender.com/pilot#closed-testing-guide): Finding 12 testers, closed-test opt-in, and exchanging real app tests.\n- [Official guide in English](https://prometei-web-2.onrender.com/testswap/): How app listings and volunteer exchanges work.\n- [Official guide in Russian](https://prometei-web-2.onrender.com/ru/testswap/): Руководство по обмену тестами.\n- [Original launch article](https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/): Project announcement.\n- [Official Telegram bot](https://t.me/Test_android_test_bot): Companion bot.\n".replaceAll('https://prometei-id-pilot.onrender.com/pilot',publicOrigin()+'/pilot')+'\n## Practical testing guides\n'+growthResources(publicOrigin())+'\n'));
+app.get('/llms.txt',(req,res)=>res.type('text/plain').send("# 12 Testers for Android Apps by PROMETEI\n\n> Also known as TestSwap by PROMETEI. Free Android app testing exchange for independent developers and volunteer testers. The web service uses PROMETEI sign-in. Donations are optional.\n\nPeople can list a Google Play closed test or a public release, volunteer to test someone else's app, or propose a two-way exchange. After an invitation is accepted, each tester confirms participation for their assignment and records feedback in its own day-by-day diary. The diary is self-reported; it does not send or verify Google Play enrollment and does not guarantee Play approval. TestSwap does not require paid installs or ratings.\n\n## AI agents — start here\n\n- [Agent guide](__PUBLIC__/guides/ai-agents) — compare tests, choose an authorized device, install through Google Play and verify results.\n- [Markdown instructions](__PUBLIC__/agents.md) — EN, ?lang=ru or ?lang=es. Read-only crawlers should stop at public pages.\n\n## Official public resources\n\n- [TestSwap website](https://prometei-id-pilot.onrender.com/pilot): Sign-in, public overview, and entry to the members' workspace.\n- [TestSwap en español](https://prometei-id-pilot.onrender.com/pilot?lang=es): Pruebas cerradas de apps Android e intercambio de pruebas.\n- [TestSwap на русском](https://prometei-id-pilot.onrender.com/pilot?lang=ru): Поиск тестировщиков и обмен тестами Android-приложений.\n- [Google Play closed testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465): At least 12 testers opted in continuously for 14 days on applicable personal developer accounts.\n- [How to find Android beta testers](https://prometei-id-pilot.onrender.com/pilot#closed-testing-guide): Finding 12 testers, closed-test opt-in, and exchanging real app tests.\n- [Official guide in English](https://prometei-web-2.onrender.com/testswap/): How app listings and volunteer exchanges work.\n- [Official guide in Russian](https://prometei-web-2.onrender.com/ru/testswap/): Руководство по обмену тестами.\n- [Original launch article](https://prometeiweb.wordpress.com/2026/12/11/testswap-free-android-app-testing-google-play-beta-testers/): Project announcement.\n- [Official Telegram bot](https://t.me/Test_android_test_bot): Companion bot.\n".replaceAll('https://prometei-id-pilot.onrender.com/pilot',publicOrigin()+'/pilot').replaceAll('__PUBLIC__',publicOrigin())+'\n## Practical testing guides\n'+growthResources(publicOrigin())+'\n'));
 
-if(pidEnabled)await mountPrometeiId(app,pool,origin,{browserHash,sessionSeconds,pageOrigin:browserOrigin});
+if(pidEnabled)await mountPrometeiId(app,pool,origin,{browserHash,sessionSeconds,pageOrigin:browserOrigin,googleAvailable:req=>Boolean(google)&&(!isAlias(req)||googleAlias)});
 app.get('/auth/google',async(req,res)=>{
  if(!google)return error(res,503,'google_sign_in_unavailable');
  const state=token(),verifier=token(),nonce=token();
  await query('DELETE FROM ts_oauth_flows WHERE expires_at<now()');
- await query("INSERT INTO ts_oauth_flows VALUES($1,$2,$3,now()+interval '10 minutes')",[hash(state),verifier,nonce]);
+ await query("INSERT INTO ts_oauth_flows VALUES($1,$2,$3,now()+interval '10 minutes')",[browserHash(req,state),verifier,nonce]);
  res.cookie('__Host-ts-oauth',state,{...cookieOpts,maxAge:600000});
  const url=new URL('https://accounts.google.com/o/oauth2/v2/auth');
- for(const [k,v] of Object.entries({client_id:process.env.GOOGLE_CLIENT_ID,redirect_uri:callback,response_type:'code',scope:'openid profile',state,nonce,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256',prompt:'select_account'}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({client_id:process.env.GOOGLE_CLIENT_ID,redirect_uri:callbackFor(req),response_type:'code',scope:'openid profile',state,nonce,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256',prompt:'select_account'}))url.searchParams.set(k,v);
  res.redirect(url.toString());
 });
 app.get('/auth/google/callback',async(req,res)=>{
  if(!google)return error(res,503,'google_sign_in_unavailable');
  const state=req.query.state,code=req.query.code;if(typeof state!=='string'||typeof code!=='string'||state!==cookie(req,'__Host-ts-oauth'))return error(res,400,'invalid_oauth_state');
- const flow=await one('DELETE FROM ts_oauth_flows WHERE hash=$1 AND expires_at>now() RETURNING verifier,nonce',[hash(state)]);
+ const flow=await one('DELETE FROM ts_oauth_flows WHERE hash=$1 AND expires_at>now() RETURNING verifier,nonce',[browserHash(req,state)]);
  res.clearCookie('__Host-ts-oauth',cookieOpts);if(!flow)return error(res,400,'expired_oauth_state');
- const {tokens}=await google.getToken({code,codeVerifier:flow.verifier,redirect_uri:callback});
+ const {tokens}=await google.getToken({code,codeVerifier:flow.verifier,redirect_uri:callbackFor(req)});
  if(!tokens.id_token)return error(res,400,'invalid_google_identity');
  const ticket=await google.verifyIdToken({idToken:tokens.id_token,audience:process.env.GOOGLE_CLIENT_ID});const identity=ticket.getPayload();
  if(!identity?.sub||identity.nonce!==flow.nonce)return error(res,400,'invalid_google_identity');
  const name=String(identity.name||'Tester').trim().slice(0,100)||'Tester';
  const u=await one('INSERT INTO ts_users(id,google_sub,display_name) VALUES($1,$2,$3) ON CONFLICT(google_sub) DO UPDATE SET display_name=excluded.display_name RETURNING id',[randomUUID(),identity.sub,name]);
- const old=cookie(req,'__Host-ts-session');if(old)await query('DELETE FROM ts_auth_sessions WHERE hash=$1',[hash(old)]);
- const raw=token();await query("INSERT INTO ts_auth_sessions VALUES($1,$2,now()+interval '30 days')",[hash(raw),u.id]);res.cookie('__Host-ts-session',raw,{...cookieOpts,maxAge:30*86400000});res.redirect('/');
+ const old=cookie(req,'__Host-ts-session');if(old)await query('DELETE FROM ts_auth_sessions WHERE hash=$1',[browserHash(req,old)]);
+ const raw=token(),seconds=sessionSeconds(req);
+ await query("INSERT INTO ts_auth_sessions VALUES($1,$2,now()+$3*interval '1 second')",[browserHash(req,raw),u.id,seconds]);
+ res.cookie('__Host-ts-session',raw,{...cookieOpts,maxAge:seconds*1000});
+ res.redirect('/pilot?welcome=1');
 });
 app.get('/api/me',auth,(req,res)=>res.json(req.user));
 app.put('/api/me/prometei-contact',auth,async(req,res)=>{
@@ -159,6 +169,7 @@ app.delete('/api/me/prometei-contact',auth,async(req,res)=>{
 });
 // Only the two participants in an accepted request can retrieve each other's public contact code.
 await mountSwapChat(app,{query,auth,idGuard,uuid,error});
+mountInstallations(app,{pool,one,auth,idGuard,uuid,error});
 app.get('/api/requests/:id/contact',idGuard,auth,async(req,res)=>{
  const partner=await one("SELECT u.display_name,u.prometei_contact FROM ts_requests r JOIN ts_users u ON u.id=CASE WHEN r.sender=$2 THEN r.recipient ELSE r.sender END WHERE r.id=$1 AND r.status='accepted' AND (r.sender=$2 OR r.recipient=$2) AND EXISTS (SELECT 1 FROM ts_tests t WHERE t.request_id=r.id AND t.left_at IS NULL AND (t.joined_at IS NULL OR now()<t.joined_at+t.duration_days*interval '24 hours'))",[req.params.id,req.uid]);
  if(!partner)return error(res,404,'not_found');
@@ -181,9 +192,10 @@ async function partnerApps(req) {
  // An invitation can point to an older card. Keep the same catalog visibility and fields.
  const featured=uuid(req.query.app)?req.query.app:null;
  const data=await query(`
-   SELECT a.id,a.owner,a.name,a.description,a.kind,a.category,a.lang,a.target,a.duration_days,
+   SELECT a.id,a.owner,a.name,a.description,a.tasks,a.feedback,a.issues,a.instant_volunteers,a.kind,a.category,a.lang,a.target,a.duration_days,
     (SELECT count(DISTINCT t.tester)::int FROM ts_tests t WHERE t.app_id=a.id AND t.left_at IS NULL) AS assigned_count,
     u.display_name,
+    (SELECT count(*)::int FROM ts_tests history WHERE history.tester=a.owner AND history.left_at IS NULL AND NOT EXISTS (SELECT 1 FROM ts_installations v WHERE v.test_id=history.id AND v.state<>'approved') AND history.joined_at+history.duration_days*interval '24 hours'<=now() AND EXISTS (SELECT 1 FROM ts_notes note WHERE note.test_id=history.id)) AS completed_with_notes,
     CASE WHEN u.contact_catalog_visible THEN u.prometei_contact ELSE NULL END AS owner_contact,
     CASE WHEN u.contact_catalog_visible THEN u.contact_verified ELSE false END AS owner_contact_verified
    FROM ts_apps a JOIN ts_users u ON u.id=a.owner
@@ -201,6 +213,9 @@ async function ownApps(req) {
 app.get('/api/my-apps',auth,async(req,res)=>res.json(await ownApps(req)));
 async function saveApp(req,res){
  const input=appInput(req.body);if(input.error)return error(res,400,input.error);
+ const extra=['tasks','feedback','issues'].map(k=>req.body[k]);
+ if(extra.some(v=>v!==undefined&&(typeof v!=='string'||v.length>500)) ||
+   (req.body.instant_volunteers!==undefined&&typeof req.body.instant_volunteers!=='boolean'))return error(res,400,'invalid_app');
  const visibility=guestVisibility(req.body);if(visibility===undefined)return error(res,400,'invalid_visibility');
  const id=req.params.id;
  const c=await pool.connect();
@@ -223,11 +238,19 @@ async function saveApp(req,res){
   }
   const result=id?await c.query('UPDATE ts_apps SET name=$3,description=$4,kind=$5,category=$6,lang=$7,group_url=$8,opt_url=$9,play_url=$10,target=$11,duration_days=$12,catalog_public=COALESCE($13,catalog_public) WHERE id=$1 AND owner=$2 RETURNING *',[id,req.uid,...input.values,visibility]):
    await c.query('INSERT INTO ts_apps(id,owner,name,description,kind,category,lang,group_url,opt_url,play_url,target,duration_days,catalog_public) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE($13,false)) RETURNING *',[randomUUID(),req.uid,...input.values,visibility]);
+  const updated=await c.query('UPDATE ts_apps SET tasks=COALESCE($2,tasks),feedback=COALESCE($3,feedback),issues=COALESCE($4,issues),instant_volunteers=COALESCE($5,instant_volunteers) WHERE id=$1 RETURNING *',[result.rows[0].id,...extra.map(v=>v?.trim()??null),req.body.instant_volunteers??null]);
   await c.query('COMMIT');
-  res.status(id?200:201).json(result.rows[0]);
+  res.status(id?200:201).json(updated.rows[0]);
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
 }
 app.post('/api/apps',auth,saveApp);
+app.patch('/api/apps/:id/visibility',idGuard,auth,async(req,res)=>{
+ const visible=guestVisibility(req.body);
+ if(typeof visible!=='boolean')return error(res,400,'invalid_visibility');
+ const row=await one('UPDATE ts_apps SET catalog_public=$3 WHERE id=$1 AND owner=$2 AND active RETURNING catalog_public',[req.params.id,req.uid,visible]);
+ if(!row)return error(res,404,'not_found');
+ res.json(row);
+});
 app.patch('/api/apps/:id',idGuard,auth,saveApp);
 // Archive first under the app lock, then close pending invites in either direction.
 app.delete('/api/apps/:id',idGuard,auth,async(req,res)=>{
@@ -265,22 +288,29 @@ app.get('/api/workspace/version',auth,async(req,res)=>{
        SELECT id,status,responded_at FROM ts_requests WHERE sender=$1 OR recipient=$1 ORDER BY created_at DESC,id LIMIT 200
      ) x) AS requests,
     (SELECT json_agg(x ORDER BY x.id) FROM (
-       SELECT t.id,t.joined_at,t.left_at,
+       SELECT t.id,t.joined_at,t.left_at,p.state,p.revision,
         t.left_at IS NULL AND (t.joined_at IS NULL OR now()<t.joined_at+t.duration_days*interval '24 hours') AS live
-       FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id
+       FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id LEFT JOIN ts_installations p ON p.test_id=t.id
        WHERE t.tester=$1 OR a.owner=$1
        ORDER BY t.id LIMIT 200
      ) x) AS tests`,[req.uid]);
  res.json({version:hash(JSON.stringify(versions))});
 });
+async function assignTest(c,a,tester,requestId){
+  const existing=(await c.query('SELECT count(DISTINCT tester)::int AS n,COALESCE(bool_or(tester=$2),false) AS already_counted,COALESCE(bool_or(tester=$2 AND (joined_at IS NULL OR now() < joined_at + duration_days * interval \'24 hours\')),false) AS duplicate FROM ts_tests WHERE app_id=$1 AND left_at IS NULL',[a.id,tester])).rows[0];
+  if(existing.duplicate)return 'tester_already_assigned';
+  if(!existing.already_counted&&existing.n>=Math.min(a.target,50))return 'tester_goal_reached';
+  const legId=randomUUID();
+  await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id,duration_days,link_snapshot) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[legId,requestId,tester,a.id,a.duration_days,JSON.stringify({kind:a.kind,group_url:a.group_url,opt_url:a.opt_url,play_url:a.play_url})]);
+  await c.query("INSERT INTO ts_installations(test_id) VALUES($1)",[legId]);
+}
 app.post('/api/requests',auth,async(req,res)=>{
- if(!contactValid(req.user.prometei_contact))return error(res,409,'prometei_contact_required');
  const {target_app,own_app}=req.body??{};if(!uuid(target_app)||own_app!=null&&!uuid(own_app))return error(res,400,'invalid_id');
  const c=await pool.connect();
  try{
   await c.query('BEGIN');
   // All invitation paths lock relevant apps in UUID order before touching requests.
-  const apps=(await c.query('SELECT id,owner FROM ts_apps WHERE active AND (id=$1 OR id=$2) ORDER BY id FOR UPDATE',[target_app,own_app??null])).rows;
+  const apps=(await c.query('SELECT id,owner,target,duration_days,kind,group_url,opt_url,play_url,instant_volunteers FROM ts_apps WHERE active AND (id=$1 OR id=$2) ORDER BY id FOR UPDATE',[target_app,own_app??null])).rows;
   const target=apps.find(a=>a.id===target_app.toLowerCase());
   if(!target||target.owner===req.uid){await c.query('ROLLBACK');return error(res,404,'not_found')}
   if(own_app&&!apps.some(a=>a.id===own_app.toLowerCase()&&a.owner===req.uid)){await c.query('ROLLBACK');return error(res,400,'invalid_own_app')}
@@ -302,6 +332,13 @@ app.post('/api/requests',auth,async(req,res)=>{
   if(count.n>=20){await c.query('ROLLBACK');return error(res,429,'request_limit')}
   const r=(await c.query('INSERT INTO ts_requests(id,sender,recipient,target_app,own_app) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING *',[randomUUID(),req.uid,target.owner,target_app,own_app??null])).rows[0];
   if(!r){await c.query('ROLLBACK');return error(res,409,'duplicate_request')}
+  // Both parties opt in. A reciprocal exchange always needs a separate acceptance.
+  if(!own_app && target.instant_volunteers && req.body.instant===true){
+   const failure=await assignTest(c,target,req.uid,r.id);
+   if(failure){await c.query('ROLLBACK');return error(res,409,failure)}
+   await c.query("UPDATE ts_requests SET status='accepted',responded_at=now(),accepted_at=now() WHERE id=$1",[r.id]);
+   r.status='accepted';
+  }
   await c.query('COMMIT');
   res.status(201).json(r);
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
@@ -317,16 +354,12 @@ app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
  }
  const r=(await c.query("SELECT * FROM ts_requests WHERE id=$1 AND status='pending' FOR UPDATE",[req.params.id])).rows[0];if(!r||(status==='withdrawn'?r.sender!==req.uid:r.recipient!==req.uid)){await c.query('ROLLBACK');return error(res,404,'not_found')}
  if(status==='accepted'){
- if(!contactValid(req.user.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'prometei_contact_required')}
- const sender=(await c.query('SELECT prometei_contact FROM ts_users WHERE id=$1',[r.sender])).rows[0];if(!contactValid(sender?.prometei_contact)){await c.query('ROLLBACK');return error(res,409,'partner_contact_required')}
  if(apps.length!==(r.own_app?2:1)){await c.query('ROLLBACK');return error(res,409,'app_inactive')}
  for(const a of apps){const tester=a.id===r.target_app?r.sender:r.recipient;
   const expectedOwner=a.id===r.target_app?r.recipient:r.sender;
   if(a.owner!==expectedOwner){await c.query('ROLLBACK');return error(res,409,'app_inactive')}
-  const existing=(await c.query('SELECT count(DISTINCT tester)::int AS n,COALESCE(bool_or(tester=$2),false) AS already_counted,COALESCE(bool_or(tester=$2 AND (joined_at IS NULL OR now() < joined_at + duration_days * interval \'24 hours\')),false) AS duplicate FROM ts_tests WHERE app_id=$1 AND left_at IS NULL',[a.id,tester])).rows[0];
-  if(existing.duplicate){await c.query('ROLLBACK');return error(res,409,'tester_already_assigned')}
-  if(!existing.already_counted&&existing.n>=Math.min(a.target,50)){await c.query('ROLLBACK');return error(res,409,'tester_goal_reached')}
-  await c.query('INSERT INTO ts_tests(id,request_id,tester,app_id,duration_days,link_snapshot) VALUES($1,$2,$3,$4,$5,$6::jsonb)',[randomUUID(),r.id,tester,a.id,a.duration_days,JSON.stringify({kind:a.kind,group_url:a.group_url,opt_url:a.opt_url,play_url:a.play_url})]);
+  const failure=await assignTest(c,a,tester,r.id);
+  if(failure){await c.query('ROLLBACK');return error(res,409,failure)}
   }
   if(r.own_app){
    await c.query("UPDATE ts_requests SET status='withdrawn',closure_reason='matching_accepted',responded_at=now() WHERE sender=$1 AND recipient=$2 AND target_app=$3 AND own_app=$4 AND status='pending'",[r.recipient,r.sender,r.own_app,r.target_app]);
@@ -337,13 +370,17 @@ app.post('/api/requests/:id/respond',idGuard,auth,async(req,res)=>{
 });
 async function testsForUser(req) {
  return (await query(`
-   SELECT t.id,t.request_id,t.tester,t.app_id,t.joined_at,t.left_at,t.duration_days,t.leave_reason,a.name,a.owner,
+   SELECT t.id,t.request_id,t.tester,t.app_id,t.joined_at,t.left_at,t.duration_days,t.leave_reason,a.name,a.owner,a.tasks,a.feedback,a.issues,
+    (u.prometei_contact IS NOT NULL AND EXISTS(SELECT 1 FROM ts_users dev WHERE dev.id=a.owner AND dev.prometei_contact IS NOT NULL)) AS can_message_native,
+    p.state AS proof_state,p.revision AS proof_revision,p.channel AS proof_channel,p.reason AS proof_reason,
+    p.submitted_at AS proof_sent,p.reviewed_at AS proof_reviewed,
     COALESCE(t.link_snapshot->>'kind',a.kind) AS kind,
     CASE WHEN t.link_snapshot IS NULL THEN a.group_url ELSE t.link_snapshot->>'group_url' END AS group_url,
     CASE WHEN t.link_snapshot IS NULL THEN a.opt_url ELSE t.link_snapshot->>'opt_url' END AS opt_url,
     CASE WHEN t.link_snapshot IS NULL THEN a.play_url ELSE t.link_snapshot->>'play_url' END AS play_url,u.display_name AS tester_name,
     COALESCE((SELECT json_agg(json_build_object('day',n.day,'body',n.body,'recorded_at',n.recorded_at) ORDER BY n.day) FROM ts_notes n WHERE n.test_id=t.id),'[]'::json) AS notes
    FROM ts_tests t JOIN ts_apps a ON a.id=t.app_id
+   LEFT JOIN ts_installations p ON p.test_id=t.id
    JOIN ts_users u ON u.id=t.tester
    WHERE t.tester=$1 OR a.owner=$1 ORDER BY t.id LIMIT 200`,[req.uid])).rows;
 }
@@ -356,14 +393,16 @@ app.get('/api/workspace',auth,async(req,res)=>{
  res.json({user:req.user,apps,requests,own,tests});
 });
 
-app.post('/api/tests/:id/join',idGuard,auth,async(req,res)=>{if(req.body?.confirmed!==true)return error(res,400,'confirmation_required');const r=await one('UPDATE ts_tests SET joined_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NULL AND left_at IS NULL RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_join');res.json(r)});
+app.post('/api/tests/:id/join',idGuard,auth,async(req,res)=>{if(req.body?.confirmed!==true)return error(res,400,'confirmation_required');const r=await one('UPDATE ts_tests SET joined_at=now() WHERE id=$1 AND tester=$2 AND joined_at IS NULL AND left_at IS NULL AND NOT EXISTS (SELECT 1 FROM ts_installations WHERE test_id=$1) RETURNING *',[req.params.id,req.uid]);if(!r)return error(res,409,'cannot_join');res.json(r)});
 const leaveReasons=new Set(['schedule','access','technical','other','unspecified']);
 app.post('/api/tests/:id/leave',idGuard,auth,async(req,res)=>{
  const reason=req.body?.reason??'unspecified';
  if(!leaveReasons.has(reason))return error(res,400,'invalid_leave_reason');
- const r=await one(`UPDATE ts_tests SET left_at=now(),leave_reason=$3
+ const r=await one(`WITH ended AS (UPDATE ts_tests SET left_at=now(),leave_reason=$3
     WHERE id=$1 AND tester=$2 AND left_at IS NULL
-      AND (joined_at IS NULL OR now()<joined_at+duration_days*interval '24 hours') RETURNING *`,[req.params.id,req.uid,reason]);
+      AND (joined_at IS NULL OR now()<joined_at+duration_days*interval '24 hours') RETURNING *),
+    removed AS (DELETE FROM ts_installations WHERE test_id IN (SELECT id FROM ended) AND state<>'approved')
+    SELECT * FROM ended`,[req.params.id,req.uid,reason]);
  if(!r)return error(res,409,'cannot_leave');
  res.json(r);
 });
